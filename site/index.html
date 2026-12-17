@@ -279,9 +279,17 @@ function paarScale(){const s=F/(F+PZ);PH2=Math.max(8,Math.round(HC*PMAN*s*Q));co
       for(let yy=Math.floor(y*k);yy<Math.min(46,Math.ceil((y+1)*k));yy++)for(let xx=Math.floor(x*k);xx<Math.min(g[0].length,Math.ceil((x+1)*k));xx++){const c=g[yy][xx];n++;if(c!=='.'){o++;if(c==='h')hh++;else if(c==='r')rr++}}
       line+=o*2<n?'.':rr*4>=o&&rr?'r':hh*2>=o?'h':'x'}out.push(line)}return out}))}
 const PROW={kommt:0,weiter:0,dreht:1,steht:2,schaut:3,geht:4};
-const paar={st:'aus',timer:50+Math.random()*70,x:0,f:0,ft:0,tx:0,hold:0};
+const PSTIL='zeichnung'; // 'zeichnung' = im Spiel gezeichnet und beleuchtet, 'vorlage' = Sprite-Sheet
+const paar={st:'aus',timer:50+Math.random()*70,x:0,f:0,ft:0,tx:0,hold:0,ph:0,lean:0,prints:[],puffs:[]};
 function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
-  const walk=()=>{p.x+=dt*PH2*.27;if(p.ft>.26){p.ft=0;p.f=(p.f+1)%6}};
+  const walk=()=>{p.x+=dt*PH2*.27;const ph0=p.ph;p.ph+=dt*Math.PI*2*.95;if(p.ft>.26){p.ft=0;p.f=(p.f+1)%6}
+    // bei jedem Schritt zwei Fußabdrücke je Person
+    if(Math.floor(ph0/Math.PI)!==Math.floor(p.ph/Math.PI)){const g=PH2*.3,o=(Math.floor(p.ph/Math.PI)&1)?1:-1;
+      for(const dx of [-g/2,g/2])p.prints.push({x:p.x+dx,dy:o,t0:t});if(p.prints.length>240)p.prints.splice(0,4)}};
+  p.lean+=((p.st==='steht'||p.st==='schaut'?1:0)-p.lean)*dt*.5;
+  // Atemhauch in der kalten Luft, nur im Stehen
+  if(p.st==='steht'||p.st==='schaut')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
+  for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8);
   if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.x=-PH2;p.tx=PW*((LV===1?.2:.3)+Math.random()*.16);p.f=0;p.ft=0}}
   else if(p.st==='kommt'){walk();if(p.x>=p.tx){p.st='dreht';p.f=0;p.ft=0}}
   else if(p.st==='dreht'){if(p.ft>.7){p.ft=0;if(++p.f>2){p.st='steht';p.f=0;p.timer=60+Math.random()*150}}}
@@ -460,13 +468,53 @@ function render(){
   const amt=clamp(vn(t*.012,3)*1.9-.6,0,1),wind=Math.sin(t*.07)*.25,snc=mix(sLi,[255,255,255],.4);
   for(let k=0;k<snow.length;k++){const f=snow[k];f.y+=(.12+.3*f.z)*Q;f.x+=(wind*f.z+Math.sin(f.p+t*.9)*.08)*Q;
     if(f.y>PH){f.y=-2;f.x=Math.random()*PW}if(f.x<0)f.x+=PW;if(f.x>=PW)f.x-=PW;if(k<snow.length*amt)blend(f.x,f.y,snc,.3+.45*f.z)}
-  const bcs=[0,.25,.5,.75,1].map(k=>mix(bird,hor,k*.55));let near=0,nx=0;
+  const bcs=[0,.25,.5,.75,1].map(k=>mix(bird,hor,k*.55));let near=0,nx=0,fsx=0,fl=0;
   for(let i=0;i<N;i++){if(ST[i]===2)continue;const i3=i*3,z=P[i3+2],s=F/(F+z),sx=(W/2+(P[i3]-W/2)*s)*Q,sy=(HOR+(P[i3+1]-HOR)*s)*Q,sq=s*Q;
-    if(s>.42){const w=s-.42;near+=w;nx+=w*(sx/PW*2-1)}const c=bcs[Math.min(4,(z/175)|0)],al=.26+.5*Math.min(1,sq*sq*.6),u=(fl=>fl?1:0)(((t*9+i*.37)%2)<1);blend(sx,sy,c,al);
+    fsx+=sx;fl++;if(s>.42){const w=s-.42;near+=w;nx+=w*(sx/PW*2-1)}const c=bcs[Math.min(4,(z/175)|0)],al=.26+.5*Math.min(1,sq*sq*.6),u=(fl=>fl?1:0)(((t*9+i*.37)%2)<1);blend(sx,sy,c,al);
     if(LV===1){const ry=(HOR+(2*GYW-P[i3+1]-HOR)*s)*Q|0,rx=sx|0;if(ry>=0&&ry<PH&&rx>=0&&rx<PW&&mat[ry*PW+rx]===5)blend(rx,ry,c,al*.5)}
     if(sq>.5){blend(sx+1,sy,c,al*.9);if(sq>.85){blend(sx-1,sy-u,c,al*.8);blend(sx+2,sy-u,c,al*.8);if(sq>1.25){blend(sx,sy+1,c,al*.7);blend(sx+1,sy+1,c,al*.7);blend(sx-2,sy-2*u,c,al*.6);blend(sx+3,sy-2*u,c,al*.6)}}}}
   nearAmt+=(clamp(near/(250*N/8000),0,1)-nearAmt)*.1;nearPan+=((near>.5?nx/near:0)-nearPan)*.1;
-  if(paar.st!=='aus'){const fr=PF[PROW[paar.st]],g=fr[Math.min(paar.f,fr.length-1)],pc=mix(tr,[6,6,8],.35),ph=mix(pc,fLi,.22),pr=mix(pc,mix(sLi,glow,.4),.4),
+  if(paar.st!=='aus'&&PSTIL==='zeichnung'){const pa=paar,H=PH2,fy0=Math.round((HOR+HC*F/(F+PZ))*Q),st=pa.st;
+    const turn=st==='kommt'||st==='weiter'?0:st==='dreht'?Math.min(1,(pa.f+pa.ft/.7)/3):st==='geht'?1-Math.min(1,(pa.f+pa.ft/.6)/4):1,walking=st==='kommt'||st==='weiter';
+    const look=st==='schaut'?Math.min(1,(pa.f+pa.ft/.9)/2):0,low=day?clamp(1-(PHOR-gy)/(PHOR*.5),0,1):.3,lit=(day?1:.3)*Math.min(1,gs*1.15);
+    const gap=H*lerp(.3,.21,pa.lean),toS=fl>8?clamp((fsx/fl-pa.x)/(PW*.35),-1,1):0;
+    const body=mix(tr,[6,6,8],.35),cols=[[0,0,0],body,mix(body,cSh,.3),mix(body,[44,32,28],.45),mix(body,[66,70,48],.5),mix(body,[14,16,24],.3)];
+    // Schatten fällt vom Licht weg, bei tiefer Sonne lang und schräg
+    {const dir=pa.x<gx?-1:1,L=H*(.22+1.1*low),sc=mix(sSh,[10,10,14],.45);
+      for(let k=0;k<L;k++){const w=Math.max(1,Math.round(gap*.9+H*.2*(1-k/L))),X=pa.x+dir*k,Y=fy0+Math.round(k*.12*(1-low*.6));
+        for(let j=-w;j<=w;j++){const xx=(X+j)|0;if(xx>=0&&xx<PW&&Y<PH&&mat[Y*PW+xx]!==5&&DTH[Y*PW+xx]<.85)blend(xx,Y,sc,(.32+.2*low)*(1-k/L)*(.4+.6*lit))}}}
+    // Fußspuren im Schnee, verblassen langsam
+    for(const q of pa.prints){const a=1-(t-q.t0)/160;if(a<=0)continue;const X=q.x|0,Y=fy0+(q.dy>0?1:0);if(X>=0&&X<PW&&Y<PH&&mat[Y*PW+X]===1)blend(X,Y,mix(sSh,[30,30,36],.3),.45*a)}
+    // zwei Figuren als Zeilenprofile: v von den Füßen (0) bis zum Scheitel (1), u seitlich (+ = Gehrichtung)
+    const fig=(isW,cx,hh)=>{const W2=Math.ceil(hh*.7)|1,X0=Math.round(cx)-(W2>>1),Y0=fy0-hh,m=new Uint8Array(W2*(hh+1));
+      const hv=.9-look*.012,hr=isW?.086:.082,hu=(1-turn)*.02+turn*toS*.025+(isW?-1:1)*pa.lean*turn*.03,sh=isW?.79:.8,hem=isW?.13:.22;
+      const W0=lerp(isW?.1:.108,isW?.148:.165,turn),ph=pa.ph+(isW?Math.PI*.15:0),sw=walking?Math.sin(ph):0;
+      for(let y=0;y<=hh;y++){const v=(hh-y-.5)/hh;for(let x=0;x<W2;x++){const u=(x-(W2>>1)+.5)/hh+(walking?-.02*v:0);let c=0;
+        const dh=Math.hypot(u-hu,(v-hv)*1.05);
+        if(dh<hr*1.1&&v>hv-hr*.05)c=isW?4:2; // Mütze
+        else if(dh<hr)c=isW?3:1; // Hinterkopf
+        else if(v<hv-hr&&v>hv-hr-.03&&Math.abs(u-hu*.5)<.04)c=1; // Hals
+        else if(v<=sh&&v>=hem){const q=(sh-v)/(sh-hem),sr=Math.sqrt(clamp((sh-v)/.045,0,1)*.85+.15);
+          let hw=W0*sr*(isW?lerp(1,1.17,q*q):lerp(1,.93,q));const bel=isW?.055*(1-turn)*Math.max(0,Math.sin(Math.PI*(v-.36)/.25)):0;
+          if(u>-hw&&u<hw+bel)c=isW?5:1;
+          if(isW&&c&&v>sh-.12&&Math.abs(u-hu*.6)<.055*(.5+.5*turn)&&(turn>.5||u<0))c=3} // Haar fällt über den Rücken
+        else if(v<hem){const lw=Math.max(.6,hh*.035)/hh,l1=lerp(.06*sw*(1-v/hem*.0)*(1-turn),-.042,turn),l2=lerp(-.06*sw*(1-turn),.042,turn);
+          if(Math.abs(u-l1*(v<hem*.6?1:.6))<lw||Math.abs(u-l2*(v<hem*.6?1:.6))<lw)c=isW?5:1}
+        m[y*W2+x]=c}}
+      // Licht: Kante zur Sonne warm, Oberkante etwas Himmelslicht, alles andere Silhouette
+      const lx=gx<cx?-1:1,rimC=mix(glow,[255,246,230],.35),skyC=mix(hor,sLi,.5);
+      for(let y=0;y<=hh;y++)for(let x=0;x<W2;x++){const c=m[y*W2+x];if(!c)continue;let col=cols[c];
+        const L=x>0?m[y*W2+x-1]:0,Rr=x<W2-1?m[y*W2+x+1]:0,U=y>0?m[(y-1)*W2+x]:0,side=lx<0?!L:!Rr,other=lx<0?!Rr:!L;
+        if(!U)col=mix(col,skyC,.2+.3*lit*low);
+        const rim=side?lit*(.45+.55*low):!U?lit*low*.6:other?lit*low*.15:0;if(rim>.02)col=mix(col,rimC,Math.min(.9,rim*1.1));
+        blend(X0+x,Y0+y,col,.97)}
+      // Atemhauch über dem Kopf
+      for(const q of pa.puffs)if(q.k===(isW?1:0)){const a=1-q.a/1.8,X=X0+(W2>>1)+(hu+.09*(isW?-1:1)*(1-turn*.5))*hh+q.dx*q.a*3,Y=Y0+(1-hv)*hh-q.a*2.2;
+        blend(X,Y,mix(hor,[250,250,250],.55),.35*a);if(q.a>.5)blend(X+1,Y,mix(hor,[250,250,250],.55),.2*a)}};
+    // er links, sie rechts; Hand in Hand beim Gehen
+    fig(false,pa.x-gap/2,H);fig(true,pa.x+gap/2,Math.round(H*.92));
+    if(walking){const y=fy0-Math.round(H*.47);for(let x=Math.round(pa.x-gap/2+H*.06);x<=Math.round(pa.x+gap/2-H*.05);x++)blend(x,y,cols[1],.9)}}
+  if(paar.st!=='aus'&&PSTIL==='vorlage'){const fr=PF[PROW[paar.st]],g=fr[Math.min(paar.f,fr.length-1)],pc=mix(tr,[6,6,8],.35),ph=mix(pc,fLi,.22),pr=mix(pc,mix(sLi,glow,.4),.4),
       w=g[0].length,X0=Math.round(paar.x-w/2),Y0=Math.round((HOR+HC*F/(F+PZ))*Q)-g.length;
     for(let y=0;y<g.length;y++)for(let x=0;x<w;x++){const ch=g[y][x];if(ch!=='.')blend(X0+x,Y0+y,ch==='x'?pc:ch==='h'?ph:pr,ch==='r'?.75:.97)}}
   let [fx,fy,fsc]=proj(falcon.x,falcon.y,falcon.z);fx*=Q;fy*=Q;const flp=Math.sin(t*(dive>0?22:9))>0,fc=mix(bird,[0,0,0],.5);
