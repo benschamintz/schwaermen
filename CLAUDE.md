@@ -43,6 +43,7 @@ je Ort ändern sich Gelände (`build`), Bäume (`makeTrees`), Zaun/Pfähle und S
   `2*PHOR-y`) mit Kräuseln; Bäume, Pfähle und Stare werden an ihrer Standlinie bzw. der Wasserebene gespiegelt.
   Kopfweiden (`T.kind='w'`) als Segmentskelett: kurzer dicker Stamm, Ruten in Rostrot, sind Schlafplatz (Reihe 1).
   Drei Reihen runder Kronen im Nebel dahinter; Nebel `fogA` am Morgen am dichtesten (`hzf`). Falke auf 4. Pfahl im Wasser.
+  Kleinerer Schwarm: 1.000 Stare (Pappelfeld 8.000); Schwarmrauschen skaliert mit der Anzahl.
 Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
 
 ## To-do
