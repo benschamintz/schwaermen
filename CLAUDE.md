@@ -5,7 +5,7 @@ nichts soll wie ein harter Befehl von außen wirken. Bei offenen Punkten vorher 
 
 ## Technik
 - Eine Datei `site/index.html`, Canvas-Pixelrenderer ohne Bibliotheken. Logische Welt ~215 Zeilen, Pixelraster PW×PH
-  mit Faktor Q; Umschalter Grob/Fein (Standard Grob). Ziel: iPad Pro und älteres Handy, Touch zuerst.
+  mit Faktor Q; nur grobe Auflösung (Fein-Modus entfernt). Ziel: iPad Pro und älteres Handy, Touch zuerst.
 - Hosting: Netlify-Projekt „schwaermen“, veröffentlicht `site/` (siehe netlify.toml). `_redirects`: `/* /index.html 200`.
 
 ## Szene
@@ -33,7 +33,12 @@ heller bei nahen Vögeln (Stereo), leichter Nachhall. `SOUNDTRACK.src` vorbereit
 ## Grußkarte
 Widmung aus dem Link (`/lieber-max`, `--` = Bindestrich; in der Chat-Vorschau `#lieber-max`). Texte in `gruesse.txt`.
 Gruß blendet nach 3,5 s am Himmel ein, nach 16 s aus; Briefumschlag oben rechts holt ihn zurück.
-Leiste (Uhrzeit, Pause, Ton, Grob/Fein) unten hinter einem Pfeil eingeklappt, kein Titel.
+Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Titel.
+
+## Das Paar
+Zwei Silhouetten (Nutzer und seine Freundin) aus `PAAR` (Sprite-Sheet, ~17 px hoch, auf Spielpixel heruntergerechnet).
+Kommen ab und zu (erstes Mal nach ~1–2 min, dann alle 3–8 min) von links ins Bild, gehen im Profil, drehen sich um,
+stehen lange mit dem Rücken zu uns, schauen zwischendurch hoch, gehen dann nach rechts weiter. Farben aus der Palette.
 
 ## Orte (Level)
 Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;

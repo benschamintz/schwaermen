@@ -66,11 +66,10 @@ button:hover{background:rgba(255,255,255,.18)}
   <button id="play" type="button">Pause</button>
   <button id="snd" type="button">Ton an</button>
   <button id="ort" type="button" aria-label="Ort wechseln">Pappelfeld</button>
-  <button id="res" type="button" aria-label="Auflösung umschalten">Grob</button>
 </div>
 <script>
 {
-const cv=document.getElementById('c'),ctx=cv.getContext('2d'),resBtn=document.getElementById('res');
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const hx=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -159,11 +158,11 @@ function makeTrees(){
   trees.sort((a,b)=>b.z-a.z);trees.byI=byI;
 }
 
-let bg,frameN=0,PW,PH,PHOR,Q,RES=(()=>{try{return localStorage.getItem('murm-res2')||'grob'}catch(e){return'grob'}})();
+let bg,frameN=0,PW,PH,PHOR,Q;
 function plot(X,Y,m,sh,hz){X|=0;Y|=0;if(X<0||Y<0||X>=PW||Y>=PH)return;const i=Y*PW+X;mat[i]=m;shade[i]=sh;haze[i]=hz}
 function build(){
   // Querformat: Bildhöhe = Szenenhöhe. Hochformat: Weitwinkel, die Szene sitzt unten, darüber mehr Himmel
-  const sh=Math.min(innerWidth,innerHeight);S=RES==='fein'?Math.max(1,Math.round(sh/380)):Math.max(2,Math.round(sh/215));
+  const sh=Math.min(innerWidth,innerHeight);S=Math.max(2,Math.round(sh/215));
   PW=Math.ceil(innerWidth/S);PH=Math.ceil(innerHeight/S);const HsP=PW>=PH?PH:Math.min(PH*.62,PW*1.25);
   Q=HsP/215;PHOR=Math.round(PH-HsP*.3);
   W=PW/Q;H=PH/Q;HOR=PHOR/Q;HC=H-HOR;GYW=HOR+HC;RW=Math.max(150,W*.62);
@@ -220,7 +219,6 @@ function build(){
   {const cand=trees.filter(T=>T.s>.2&&T.s<.85&&T.sx>4&&T.sx<W-4),landed=new Set();cand.forEach(T=>{T.flushAt=1e9;T.panic=false});
     for(let i=0;i<N;i++){const T=cand[(Math.random()*cand.length)|0];ST[i]=2;PS[i]=T.perch[(Math.random()*T.perch.length)|0];PT[i]=.3+Math.random()*.65;PJ[i]=Math.pow(Math.random(),1.6)*3;landed.add(T)}
     cyc={mode:'rest',timer:18+Math.random()*20,landed,roost:false}}
-  resBtn.textContent=RES==='fein'?'Fein':'Grob';
 }
 
 let tick=0,hour=15.6,running=true,t=0,last=performance.now(),acc=0,dive=0,ptr={x:0,y:0,time:-99},autoT=0,panicAvg=0,night=0;
@@ -268,8 +266,24 @@ function land(frac,roost){
 function flush(group,base,gap=.8,panic=false){const g=group.slice().sort(rowSort),k0=(Math.random()*g.length)|0;
   g.forEach((T,k)=>{const at=t+base+(panic?0:Math.abs(k-k0)*gap*(.75+.5*Math.random()));if(at<T.flushAt){T.flushAt=at;T.panic=panic}})}
 
+// Das Paar: kommt ab und zu von links ins Bild, bleibt lange stehen und schaut dem Schwarm zu, geht dann weiter.
+// Silhouetten aus dem Sprite-Sheet, je Zeichen ein Pixel: x Körper, h Mütze, r Lichtkante. Zeilen: gehen, umdrehen, stehen, hochschauen, losgehen
+const PAAR=[["....hh..........|...hhh..........|...hxxx...hhh...|....xxx...hhx...|...rrr....xxx...|..xxxr...xrx....|..xxxr...rrxr...|..xxxxx..xxxx...|..xxxxx.xxxxx...|..xxxxxxxxxxxx..|..xxxxxxx.xxxx..|..xxxxx..xxxx...|...xxxx..xxxx...|...x.x...xxxx...|..xx.xx..xx.x...|.xx...x..x..xx..|..x...xx.xx..xx.","...hh.........|..hhhh........|..hxxx...hhh..|...rxx...hhx..|..xrr....xxx..|..xxrr..xrx...|.xxxxr...rrr..|.xxxxx..xxxx..|.xxxxxx.xxxxx.|.xxxxxxxxxxxx.|.xxxxxxx.xxxx.|..xxxx...xxxx.|..xxxx...xxxx.|...xx....xxx..|..xxx....xxx..|.xxxx...xxxx..|..xxxx...xxx..",".....hh...........|....hhhh...hh.....|....hxxx...hhh....|.....xxx...hxx....|....rrr....xxx....|...xxxr...xrxx....|...xxxrr..xxxx....|...xxxxx..xxxx....|..xxxxxx.xxxxxx...|..xxxxxxxx.xxxx...|..xxxxxxxx.xxxx...|...xxxxx..xxxx....|....xxxx..xxxxx...|...xx.xx...xxxx...|...xx.xx..xx.xx...|..xx...xx.x...xx..|...x...xx.xx..xx..","...hh.........|..hhhh........|..hxxx...hhh..|...rxx...hhx..|..xrr....xxx..|..xxr...xrx...|..xxrr..rrrx..|.xxxxx..xxxx..|.xxxxx..xxxx..|.xxxxxxxxxxx..|.xxxxxxx.xxx..|.xxxxx..xxxx..|..xxxx..xxxx..|..xxx....xxx..|..xx....xxxx..|.xxx....x..x..|..xxx...x..xx.","..............|...hhh...hhh..|..hhxx...hhh..|...xxx...hxx..|...rrx...xxx..|..xxr....rrx..|..xxxr...xxx..|..xxxx..xxxx..|..xxxxx.xxxxx.|..xxxxxxxxxxx.|..xxxxxx.xxxx.|..xxxx...xxxx.|..xxxx...xxxx.|..xxxx....xx..|..x..x...xxx..|.xx..xx..xx...|.xx..xx..xxx..","................|...hhh....h.....|...hhx....hhh...|...xxxx...hhx...|...rrx....xxx...|...xrr...xxx....|...xxr...rxrx...|...xxx...xxxx...|...xxxx.xxxxx...|...xxxxxx.xxxx..|..xxxxxxxxxxxx..|..xxxxx..xxxx...|..xxxxx..xxxxx..|..xxxxx..xxxx...|..xx.xx..xx.xx..|.xx...x..x...x..|.xx...xx.x...xx."],["...h........|..hhh.......|..hxx..hhh..|...xx..hhx..|..rrr..xxx..|.xxrr..rxx..|.xxxr..rrr..|.xxxxx.xxxx.|.xxxxx.xxxx.|.xxxxx.xxxx.|.xxxxx.xxxx.|.xxxxx.xxxx.|..xxxx.xxxx.|..xxx..xxxx.|..xxx...xx..|..xxx...xx..|..xxxx..xxx.","..............|...hhh...h....|...hhx..hhh...|...xxx..hhhx..|...rr...xxx...|..xxxx..xxrr..|..xxxx..rrrx..|..xxxx.xxxxx..|..xxxx.xxxxx..|..xxxxxxxxxxx.|..xxxxx.xxxxx.|..xxxx..xxxx..|..xxxx..xxxx..|..xxxx..xxxx..|..xxxx..xxx...|..xxxx..xxx...|..xxxx..xxxx..","....hh..........|...hhh.....h....|...hhh....hhh...|....xx....hhh...|...rrrr...xxx...|..xxxxx..rxxr...|..xxxxxx.xrrrx..|..xxxxxx.xxxxx..|..xxxxxxxxxxxx..|..xxxxxxxxxxxx..|..xxxxxxxxxxxx..|...xxxx..xxxxx..|...xxxx..xxxxx..|...x.xx..xxxxx..|...x.xx...x.x...|...x.xx...x.x...|...x.xx...x.x..."],["....hhh.......|....hhh.......|....hhxhh.....|....rrhhhh....|..xxxxxxxxx...|..xxxxxrxxrx..|..xxxxxxrrxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxx.xxxx..|...xxxx.xxxx..|...x.xx.xxxx..|...x.xx..xxx..|...x.xx..xxx..|...xxxx.xxxx..","....hhh.......|....hhhhh.....|....hhxhhh....|....rrxhhh....|..xxxxxxxxx...|..xxxxxrxxrx..|..xxxxxxrrxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxx.xxxx..|...xxxx.xxxx..|...x.xx.xxxx..|...x.xx..xxx..|...x.xx..xxx..|...xxxx.xxxx..","....hhh.......|....hhhh......|....hhxhhh....|....rr.hhh....|..xxxxxxxxx...|..xxxxxrxxrx..|..xxxxxxrrxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxx.xxxx..|...xxxx.xxxx..|...x.xx.xxxx..|...x.xx..xxx..|...x.xx..xxx..|...xxxx.xxxx..","....hhh.......|....hhh.h.....|....hhxhhh....|....rr.hhh....|..xxxxxxxxx...|..xxxxxrxxrx..|..xxxxxxrrxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxx.xxxx..|...xxxx.xxxx..|...x.xx.xxxx..|...x.xx..xxx..|...x.xx..xxx..|...xxxx.xxxx.."],["....hhh.......|....hhh.h.....|....hhhhhh....|....rr.hhh....|...xxxxxxxx...|..xxxxxrxxrx..|..xxxxxxrrrx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxx.xxxx..|...xxxx.xxxx..|...x.xx.xxxx..|...x.xx..xxx..|...x.xx..xxx..|...xxxx.xxxx..","...hh.........|..hhhx....h...|..hhhx...hhh..|...rrr..xhhh..|..rxxr..xxxx..|..xxxxx.rxxr..|..xxxxxxxrrx..|..xxxxxxxxxxx.|..xxxxxxxxxxx.|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxx.xxxx..|..xxxxx.xxxx..|...x.x..xxxx..|...x.x..xxxx..|...x.x..xxxx..|...xxxx.xxxx..","...h..........|..hhhx....hh..|..hhhx...xhhh.|...rrr...xhh..|..xxxx..xxxx..|..xxxxx.rxxr..|..xxxxxxxrrx..|..xxxxxxxxxxx.|..xxxxxxxxxxx.|..xxxxxxxxxx..|..xxxxxxxxxx..|..xxxxx.xxxx..|..xxxxx.xxxx..|...x.x..xxxx..|...x.x..xxxx..|...x.x..xxxx..|...xxxx.xxxx.."],["...hh.........|..hhhh....h...|..hhhx...hhh..|...rrr...hhh..|..rxxr..xxxx..|..xxxxx.rxxr..|.xxxxxx.xrrxx.|.xxxxxxxxxxxx.|.xxxxxxxxxxxx.|..xxxxxxxxxxx.|..xxxxxxxxxx..|..xxxx..xxxx..|..xxxx..xxxx..|..xxxx..xxxx..|..xxxx..xxxx..|..x.xx..xxxx..|..x.xx..xxxx..","...hh.........|..hhhh...hh...|..hxxx...hhh..|...rr....hxx..|..xxrx..xxx...|..xxxr..xrrx..|.xxxxx..xxxx..|.xxxxxx.xxxx..|.xxxxxx.xxxxx.|..xxxxxxxxxxx.|..xxxx.x.xxxx.|..xxxx..xxxxx.|..xxxx..xxxxx.|..xxxx...xxx..|..xxxx....x...|..xxx....xx...|..xxx....xxx..","...hhh..........|...hhh....hhh...|...hxx....hhh...|...rrx....hxx...|...xrr...xxx....|..xxxr...xrrx...|..xxxx...xxxx...|..xxxxx..xxxx...|..xxxxx.xxxxxx..|...xxxxxx.xxxx..|..xxxx....xxxx..|..xxxxx..xxxx...|...xxxx..xxxxx..|...xxxx...xxx...|..xx.xx..xx.xx..|..xx.xx..xx.xx..|..xx.xxx.xx..xx.","....hhh...........|....hhh....hhh....|....xxx....hhh....|....rxx....xxx....|....xr....xxx.....|...xxxr...xrrx....|...xxxx...xxxx....|..xxxxxx..xxxx....|..xxxxxx.xxxxxx...|..x.xxxxxx.xxxx...|..x.xxx.x..xxxx...|...xxxx...xxxxx...|...xxxx...xxxxx...|...xx.xx...xxx....|...x..xx..xx.xx...|..xx..xx..x...x...|..xx...xx.xx..xx.."]];
+const PF=PAAR.map(r=>r.map(f=>f.split('|'))),PROW={kommt:0,weiter:0,dreht:1,steht:2,schaut:3,geht:4};
+const paar={st:'aus',timer:50+Math.random()*70,x:0,f:0,ft:0,tx:0,hold:0};
+function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
+  const walk=()=>{p.x+=dt*4.5;if(p.ft>.26){p.ft=0;p.f=(p.f+1)%6}};
+  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.x=-12;p.tx=PW*(.22+Math.random()*.2);p.f=0;p.ft=0}}
+  else if(p.st==='kommt'){walk();if(p.x>=p.tx){p.st='dreht';p.f=0;p.ft=0}}
+  else if(p.st==='dreht'){if(p.ft>.7){p.ft=0;if(++p.f>2){p.st='steht';p.f=0;p.timer=60+Math.random()*150}}}
+  else if(p.st==='steht'){if(p.ft>2.2){p.ft=0;p.f=(p.f+1)%4}
+    if(p.timer<=0){p.st='geht';p.f=0;p.ft=0}else if(Math.random()<dt/20){p.st='schaut';p.f=0;p.ft=0;p.hold=15+Math.random()*30}}
+  else if(p.st==='schaut'){if(p.f<2){if(p.ft>.9){p.ft=0;p.f++}}else{p.hold-=dt;if(p.hold<=0){p.st='steht';p.f=0;p.ft=0}}}
+  else if(p.st==='geht'){if(p.ft>.6){p.ft=0;if(++p.f>3){p.st='weiter';p.f=0;p.ft=0}}}
+  else if(p.st==='weiter'){walk();if(p.x>PW+12){p.st='aus';p.timer=200+Math.random()*300}}}
+
 function step(){
-  t+=1/60;
+  t+=1/60;paarStep();
   night=clamp(Math.abs(hour-12)-5,0,1);
   tick++;
   // Abends setzen sich erst einzelne, dann immer mehr Stare in die Pappeln; morgens fliegen alle in einer Welle auf
@@ -443,6 +457,9 @@ function render(){
     if(LV===1){const ry=(HOR+(2*GYW-P[i3+1]-HOR)*s)*Q|0,rx=sx|0;if(ry>=0&&ry<PH&&rx>=0&&rx<PW&&mat[ry*PW+rx]===5)blend(rx,ry,c,al*.5)}
     if(sq>.5){blend(sx+1,sy,c,al*.9);if(sq>.85){blend(sx-1,sy-u,c,al*.8);blend(sx+2,sy-u,c,al*.8);if(sq>1.25){blend(sx,sy+1,c,al*.7);blend(sx+1,sy+1,c,al*.7);blend(sx-2,sy-2*u,c,al*.6);blend(sx+3,sy-2*u,c,al*.6)}}}}
   nearAmt+=(clamp(near/(250*N/8000),0,1)-nearAmt)*.1;nearPan+=((near>.5?nx/near:0)-nearPan)*.1;
+  if(paar.st!=='aus'){const fr=PF[PROW[paar.st]],g=fr[Math.min(paar.f,fr.length-1)],pc=mix(tr,[6,6,8],.35),ph=mix(pc,fLi,.22),pr=mix(pc,mix(sLi,glow,.4),.4),
+      w=g[0].length,X0=Math.round(paar.x-w/2),Y0=PH-2-g.length;
+    for(let y=0;y<g.length;y++)for(let x=0;x<w;x++){const ch=g[y][x];if(ch!=='.')blend(X0+x,Y0+y,ch==='x'?pc:ch==='h'?ph:pr,ch==='r'?.75:.97)}}
   let [fx,fy,fsc]=proj(falcon.x,falcon.y,falcon.z);fx*=Q;fy*=Q;const flp=Math.sin(t*(dive>0?22:9))>0,fc=mix(bird,[0,0,0],.5);
   const spr=falcon.sit?['..X..','.XXX.','.XXX.','..XX.']:dive>.3?['.X.X.','..X..']:flp?['X...X','.XXX.','..X..']:['.....','XXXXX','.XXX.'],sc=Math.max(1,Math.round(fsc*Q*(falcon.sit?1.3:2.4))),dir=falcon.vx<0;
   spr.forEach((r,yy)=>[...r].forEach((ch,xx)=>{if(ch==='X')for(let a2=0;a2<sc;a2++)for(let b2=0;b2<sc;b2++)
@@ -498,7 +515,6 @@ tod.addEventListener('input',()=>{hour=tod.value/60});
 play.addEventListener('click',()=>{running=!running;play.textContent=running?'Pause':'Weiter'});
 snd.addEventListener('click',()=>setSound(snd.textContent==='Ton an'));
 let wantSound=false;try{wantSound=localStorage.getItem('murm-ton')==='1'}catch(e){}
-resBtn.addEventListener('click',()=>{RES=RES==='fein'?'grob':'fein';try{localStorage.setItem('murm-res2',RES)}catch(e){}build()});
 const ortBtn=document.getElementById('ort');ortBtn.textContent=ORTE[LV];
 ortBtn.addEventListener('click',()=>{LV=(LV+1)%ORTE.length;try{localStorage.setItem('murm-ort',LV)}catch(e){}ortBtn.textContent=ORTE[LV];build()});
 let quietTimer=0;
