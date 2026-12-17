@@ -46,6 +46,8 @@ Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Tit
 Zwei Figuren (Nutzer und seine Freundin) aus dem farbigen Sprite-Sheet `PAAR` (46 px hoch, Palette `PAAR_PAL` mit 14
 Farben, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe ihrer Standtiefe `PZ` herunter (Körper
 `PMAN`·`UNIT`, ≈1,45× Zaunpfahl). Zeilen: gehen, umdrehen, stehen/anlehnen, zeigen, weitergehen.
+Die Gehbilder der Vorlage bewegen die Beine kaum: `makeWalk` erzeugt aus einem Gehbild 8 Schritte, in denen die
+Beinläufe der unteren Zeilen gegenläufig pendeln (Schere), sie leicht phasenversetzt.
 Ablauf je Szene: 2–5 s nach dem Aufbau kommen sie von links, drehen sich um, lehnen sich aneinander, er zeigt ab und zu
 nach oben, sie warten. Erst wenn der Ort-Knopf gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
 näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser); sind sie draußen, wechselt der Ort (`wechsle`).

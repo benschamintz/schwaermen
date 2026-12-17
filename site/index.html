@@ -359,12 +359,26 @@ function paarScale(){const s=F/(F+PZ);PH2=Math.max(8,Math.round(UNIT*PMAN*s*Q));
   PF=PSRC.map(r=>r.map(g=>{const w2=Math.max(1,Math.round(g[0].length/k)),out=[];
     for(let y=0;y<PH2;y++){let line='';for(let x=0;x<w2;x++){let n=0,o=0;const cnt={};
       for(let yy=Math.floor(y*k);yy<Math.min(46,Math.ceil((y+1)*k));yy++)for(let xx=Math.floor(x*k);xx<Math.min(g[0].length,Math.ceil((x+1)*k));xx++){const c=g[yy][xx];n++;if(c!=='.'){o++;cnt[c]=(cnt[c]||0)+1}}
-      if(o*2<n)line+='.';else{let best='.',bn=0;for(const c in cnt)if(cnt[c]>bn){bn=cnt[c];best=c}line+=best}}out.push(line)}return out}))}
+      if(o*2<n)line+='.';else{let best='.',bn=0;for(const c in cnt)if(cnt[c]>bn){bn=cnt[c];best=c}line+=best}}out.push(line)}return out}));
+  PF[0]=makeWalk(PF[0][0]);PF[4]=makeWalk(PF[4][0])}
+// Die Gehbilder der Vorlage bewegen die Beine kaum. Deshalb schwingen die Beine hier selbst: Aus einem Gehbild
+// werden 8 Schritte, in denen die Beinläufe der unteren Zeilen gegenläufig pendeln (Schere), sie leicht versetzt zu ihm.
+function makeWalk(g){const h=g.length,w=g[0].length,zone=Math.max(3,Math.round(h*.15)),amp=Math.max(1,h*.055),out=[];
+  for(let k=0;k<8;k++){const ph=k/8*Math.PI*2,res=g.slice();
+    for(let y=h-zone;y<h;y++){const src=g[y],runs=[];let st=-1;
+      for(let x=0;x<=w;x++){const o=x<w&&src[x]!=='.';if(o&&st<0)st=x;if(!o&&st>=0){runs.push([st,x]);st=-1}}
+      const legs=runs.filter(r=>r[1]-r[0]<=h*.16),row=new Array(w).fill('.'),f=(y-(h-zone)+1)/zone;
+      for(const r of runs)if(r[1]-r[0]>h*.16)for(let x=r[0];x<r[1];x++)row[x]=src[x];
+      legs.forEach((r,j)=>{const sh=Math.round(Math.sin(ph+(j%2)*Math.PI+(j>1?1.2:0))*amp*f);
+        for(let x=r[0];x<r[1];x++){const nx=x+sh;if(nx>=0&&nx<w&&row[nx]==='.')row[nx]=src[x]}});
+      res[y]=row.join('')}
+    out.push(res)}
+  return out}
 const PROW={kommt:0,dreht:1,steht:2,zeigt:3,geht:1,weiter:4};
 const paar={st:'aus',dir:1,timer:3,x:0,f:0,ft:0,tx:0,hold:0,ph:0,prints:[],puffs:[],next:-1};
 function paarReset(){Object.assign(paar,{st:'aus',dir:1,timer:2+Math.random()*3,f:0,ft:0,prints:[],puffs:[],next:-1})}
 function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
-  const walk=n=>{p.x+=p.dir*dt*PH2*(p.next>=0?.36:.27);const ph0=p.ph;p.ph+=dt*Math.PI*2*.95;if(p.ft>.26){p.ft=0;p.f=(p.f+1)%n}
+  const walk=n=>{p.x+=p.dir*dt*PH2*(p.next>=0?.36:.27);const ph0=p.ph;p.ph+=dt*Math.PI*2*.95;if(p.ft>.16){p.ft=0;p.f=(p.f+1)%n}
     // bei jedem Schritt zwei Fußabdrücke
     if(Math.floor(ph0/Math.PI)!==Math.floor(p.ph/Math.PI)){const g=PH2*.3,o=(Math.floor(p.ph/Math.PI)&1)?1:-1;
       for(const dx of [-g/2,g/2])p.prints.push({x:p.x+dx,dy:o,t0:t});if(p.prints.length>240)p.prints.splice(0,4)}};
@@ -372,14 +386,14 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   if(p.st==='steht'||p.st==='zeigt')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
   for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8);
   if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;p.tx=PW*((LV===1?.2:.3)+Math.random()*.14);p.f=0;p.ft=0}}
-  else if(p.st==='kommt'){walk(6);if(p.x>=p.tx){p.st='dreht';p.f=0;p.ft=0}}
+  else if(p.st==='kommt'){walk(8);if(p.x>=p.tx){p.st='dreht';p.f=0;p.ft=0}}
   else if(p.st==='dreht'){if(p.ft>.6){p.ft=0;if(++p.f>2){p.st='steht';p.f=0}}}
   // stehen: erst langsam aneinanderlehnen, dann in der Haltung bleiben; ab und zu zeigt er nach oben
   else if(p.st==='steht'){if(p.ft>(p.f<5?1.3:2.4)){p.ft=0;p.f=p.f<7?p.f+1:5}
     if(p.f>=5&&Math.random()<dt/28){p.st='zeigt';p.f=0;p.ft=0;p.hold=2+Math.random()*3}}
   else if(p.st==='zeigt'){if(p.f<2){if(p.ft>.5){p.ft=0;p.f++}}else if(p.f===2){p.hold-=dt;if(p.hold<=0){p.f=3;p.ft=0}}else if(p.ft>.6){p.st='steht';p.f=7;p.ft=0}}
   else if(p.st==='geht'){if(p.ft>.55){p.ft=0;if(++p.f>2){p.st='weiter';p.f=0;p.ft=0}}}
-  else if(p.st==='weiter'){walk(6);if(p.x>PW+PH2||p.x<-PH2){if(p.next>=0)wechsle(p.next);else{p.st='aus';p.timer=1e9}}}}
+  else if(p.st==='weiter'){walk(8);if(p.x>PW+PH2||p.x<-PH2){if(p.next>=0)wechsle(p.next);else{p.st='aus';p.timer=1e9}}}}
 // Ortswechsel: erst gehen die beiden (bei den Kopfweiden zurück nach links, nicht übers Wasser), dann wechselt der Ort
 function paarLeave(nx){const p=paar;p.next=nx;p.dir=LV===1||p.x<PW*.5?-1:1; // zum näheren Rand, bei den Kopfweiden immer nach links
  
@@ -395,9 +409,9 @@ function popStep(roostOn){popT-=1/60;if(popT>0)return;popT=3+Math.random()*5;
   if(act<tgt-batch*.3&&!roostOn){const side=Math.random()<.5?-1:1,z=220+Math.random()*260,s=F/(F+z),sy=HOR*(.25+.3*Math.random()),n=Math.min(batch,Math.round(tgt-act));
     // als lockeres, langes Band, das nach und nach ins Bild zieht, statt als Klumpen
     // jeder Vogel startet in seiner eigenen Tiefe sicher außerhalb des Bildrands; das Band reicht weit nach außen
-    const ex=side<0?-.08*W:1.08*W,lenS=W*(.25+Math.min(.75,n/900)),ph=Math.random()*6,wv=4+Math.random()*10;let k=0;
+    const ex=side<0?-.08*W:1.08*W,lenS=W*(.25+Math.min(.75,n/900)),ph=Math.random()*6,wv=4+Math.random()*10;let k=0; // Band reicht nach außen (side·…)
     for(let i=0;i<N&&k<n;i++){if(ST[i]!==3)continue;const u=k/n;k++;ST[i]=0;LEAVE[i]=0;LU[i]=0;PN[i]=0;
-      const zi=Math.max(60,z+Math.sin(u*3+ph)*80+(Math.random()-.5)*70),si=F/(F+zi),sxs=ex-side*(u*lenS+Math.random()*W*.04),sys=sy+Math.sin(u*5+ph)*wv+(Math.random()-.5)*(4+8*Math.random());
+      const zi=Math.max(60,z+Math.sin(u*3+ph)*80+(Math.random()-.5)*70),si=F/(F+zi),sxs=ex+side*(u*lenS+Math.random()*W*.04),sys=sy+Math.sin(u*5+ph)*wv+(Math.random()-.5)*(4+8*Math.random());
       P[i*3]=W/2+(sxs-W/2)/si;P[i*3+1]=HOR+(sys-HOR)/si;P[i*3+2]=zi;
       V[i*3]=-side*(1.4+Math.random()*.35);V[i*3+1]=(Math.random()-.5)*.35;V[i*3+2]=(Math.random()-.5)*.35}}
   else if(act>tgt+batch*.3&&!roostOn&&fly.length>40){const sd=fly[(Math.random()*fly.length)|0],n=Math.min(batch,Math.round(act-tgt),fly.length);
