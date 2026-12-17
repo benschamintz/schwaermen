@@ -14,10 +14,15 @@ Horizont, vorn 5 einzelne Pappeln, Zaun von vorn links bis hinter die Reihe, Sto
 ferne Baumgruppen im Nebel. Gedämpfte Malerei-Palette nach Tageszeit (Keyframes), Wolkendecke, Schneefall,
 Tag-Nacht-Zyklus. Pappeln als Segmentskelett mit Federn: Wind, Zweige spreizen sich unter der Last der Stare.
 
-## Schwarm (8.000 Boids, 3D mit Perspektive)
+## Schwarm (Boids, 3D mit Perspektive)
 Sichtweite 28, 8 Nachbarn, Abstoßung Radius 25/Stärke 0,12, Abstand in Flugrichtung −65 % (Schlieren),
 Gleichrichtung 0,065, Zusammenhalt 0,0005, Zug zum Ziel 0,0011 ab 300, Tempo 1,0–1,9, Trägheit max. 0,06/Schritt,
 Schreckweitergabe 0,9, sanfte Kraft hält sie im Bild. Lenkkräfte im Wechsel jede 2. Runde.
+Anzahl je Ort `POP` (von–bis): Pappelfeld 1.000–8.000, Kopfweiden 100–1.000, Hüttendorf 2.000–4.000,
+Lärchenhang 1.000–7.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
+langsam schwanken: fehlen Vögel, fliegt ein Trupp von der Seite herein; sind es zu viele, zieht ein zusammenhängender
+Trupp (`LEAVE`) aus dem Bild. Abwesende Stare haben Zustand 3. Nachts kein Kommen und Gehen.
+Zugvögel (`zug`): tagsüber alle 1,5–4 min ein Keil aus 9–24 Vögeln weit hinten, nur über Himmelspixeln.
 Rhythmus: Start in den Bäumen; Flug und Rast etwa halb-halb; Landen ist ansteckend (Lust springt auf Nachbarn über,
 jeder wählt spontan einen nahen Baum); Aufbruch als Welle von Baum zu Baum; abends setzen sich erst einzelne Trupps,
 nachts Schlafplatz in der hinteren Reihe, aufgescheuchte Bäume beruhigen sich nach ~14 s; morgens Aufbruchswelle.
@@ -47,23 +52,22 @@ Fußspuren und Atem; nicht schwarz.
 
 ## Orte (Level)
 Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
-je Ort ändern sich Gelände (`build`), Bäume (`makeTrees`), Zaun/Pfähle und Sonderdarstellung im `render`.
+je Ort eigener Horizont (`ORT_GF`, Bodenanteil) und Brennweite (`ORT_F`, kleiner = mehr Tiefe); Größen in
+festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelände (`build`), Bäume (`makeTrees`), Zaun/Pfähle und Sonderdarstellung im `render`.
 - 0 Pappelfeld: wie oben beschrieben.
-- 1 Kopfweiden am Fluss: Fluss zwischen `zN(x)` und `zFar(x)` als Material 5. Wasser spiegelt den Himmel (Zeile
+- 1 Kopfweiden am Fluss (Horizont höher, F 160): Fluss als S-Kurve von vorn rechts nach hinten (`rivC(z)`, `rivW(z)`),
+  Material 5; Weidenreihe am linken Ufer läuft in die Tiefe. Wasser spiegelt den Himmel (Zeile
   `2*PHOR-y`) mit Kräuseln; Bäume, Pfähle und Stare werden an ihrer Standlinie bzw. der Wasserebene gespiegelt.
   Kopfweiden (`T.kind='w'`) als Segmentskelett: kurzer dicker Stamm, Ruten in Rostrot, sind Schlafplatz (Reihe 1).
   Drei Reihen runder Kronen im Nebel dahinter; Nebel `fogA` am Morgen am dichtesten (`hzf`). Falke auf 4. Pfahl im Wasser.
-  Kleinerer Schwarm: 1.000 Stare (Pappelfeld 8.000); Schwarmrauschen skaliert mit der Anzahl.
-- 2 Hüttendorf im Schnee: Schneefeld mit Altgras-Inseln (`huetteGrund`), 5 Blockhütten als Vierecke ins Raster
+- 2 Hüttendorf im Schnee (Horizont bei 50 %, F 165): Hütten laufen vom linken Vordergrund diagonal in die Tiefe; Schneefeld mit Altgras-Inseln (`huetteGrund`), 5 Blockhütten als Vierecke ins Raster
   (`quad`: Seitenwand, Front mit Balkenstreifen Material 6, Schneedach Material 1, Fenster Material 7). `ZB` hält ihre
   Tiefe, damit Bäume/Stare dahinter verdeckt werden. Fenster leuchten abends/morgens (`lamp`), Lichtschein im Schnee,
   Kaminrauch. Weiße Birke (`kind 'b'`), kahle Baumreihe als Schlafplatz, Zaun von vorn links.
-- 3 Lärchenhang im Tauwetter: gelbgrüne Wiese Material 9 mit Schneeresten (`hangGrund`), blauer Hügelzug Material 8,
-  Lärchen (`kind 'l'`) mit hängenden rostbraunen Zweigen, stärkerer Wind, Weidezaun von vorn rechts.
-- 4 Dünen im Wind: Sandkamm (`duene`) vor dem Meer (Material 5 ab z 950), Strandhafer, Kiefern (`kind 'k'`) vom
-  Seewind gebeugt auf dem Kamm, Sandzaunpfähle, Sandfahnen statt Schnee, Dauerwind schiebt den Schwarm. Am Ende des
-  Renders wird alles in Sepia mit Schraffur umgerechnet (Radierung).
-Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
+- 3 Lärchenhang im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer Hügelzug
+  Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
+  (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
+Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
 
 ## To-do
 1. Weitere Orte aus `docs/levels/`: Feldweg in der Dämmerung, Hügel mit Baumblöcken; Schneefall-Wetter für alle Orte.
