@@ -20,7 +20,8 @@ Gleichrichtung 0,065, Zusammenhalt 0,0005, Zug zum Ziel 0,0011 ab 300, Tempo 1,0
 Schreckweitergabe 0,9, sanfte Kraft hält sie im Bild. Lenkkräfte im Wechsel jede 2. Runde.
 Anzahl je Ort `POP` (von–bis): Pappelfeld 1.000–8.000, Kopfweiden 100–1.000, Hüttendorf 2.000–4.000,
 Lärchenhang 1.000–7.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
-langsam schwanken: fehlen Vögel, fliegt ein Trupp von der Seite herein; sind es zu viele, zieht ein zusammenhängender
+langsam schwanken (Mittel eher oben); fehlen Vögel, zieht alle 3–8 s ein Trupp als lockeres, langes Band von der
+Seite herein (kein Klumpen); sind es zu viele, zieht ein zusammenhängender
 Trupp (`LEAVE`) aus dem Bild. Abwesende Stare haben Zustand 3. Nachts kein Kommen und Gehen.
 Zugvögel (`zug`): tagsüber alle 1,5–4 min ein Keil aus 9–24 Vögeln weit hinten, nur über Himmelspixeln.
 Rhythmus: Start in den Bäumen; Flug und Rast etwa halb-halb; Landen ist ansteckend (Lust springt auf Nachbarn über,
@@ -44,7 +45,8 @@ Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Tit
 Zwei Silhouetten (Nutzer und seine Freundin) aus `PAAR` (Sprite-Sheet in 46 px, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe ihrer
   Standtiefe `PZ` herunter (Körper `PMAN`·Augenhöhe, ≈1,45× Zaunpfahl), Schrittweite skaliert mit.
 Kommen ab und zu (erstes Mal nach ~1–2 min, dann alle 3–8 min) von links ins Bild, gehen im Profil, drehen sich um,
-stehen lange mit dem Rücken zu uns, schauen zwischendurch hoch, gehen dann nach rechts weiter. Farben aus der Palette.
+stehen lange mit dem Rücken zu uns, schauen zwischendurch hoch, gehen dann nach rechts weiter (Kopfweiden: zurück
+nach links, gespiegelt, damit sie nicht übers Wasser laufen). Farben aus der Palette.
 Zwei Stile (`PSTIL`): 'zeichnung' = im Spiel aus Zeilenprofilen gezeichnet (Mantel, Mütze, Haar, Bauch im Profil),
 mit Lichtkante zur Sonne (`gx`,`gs`), Himmelslicht oben, Schatten vom Licht weg, Fußspuren im Schnee, Atemhauch,
 Köpfe leicht zum Schwarm gedreht; 'vorlage' = Sprite-Sheet. Gewählt: 'vorlage' (Nutzer), aufgehellt auf Baumdunkel, mit Lichtkante, Schatten,

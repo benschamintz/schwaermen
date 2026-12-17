@@ -354,9 +354,9 @@ function paarScale(){const s=F/(F+PZ);PH2=Math.max(8,Math.round(UNIT*PMAN*s*Q));
       line+=o*2<n?'.':rr*4>=o&&rr?'r':hh*2>=o?'h':'x'}out.push(line)}return out}))}
 const PROW={kommt:0,weiter:0,dreht:1,steht:2,schaut:3,geht:4};
 const PSTIL='vorlage'; // 'zeichnung' = im Spiel gezeichnet und beleuchtet, 'vorlage' = Sprite-Sheet
-const paar={st:'aus',timer:50+Math.random()*70,x:0,f:0,ft:0,tx:0,hold:0,ph:0,lean:0,prints:[],puffs:[]};
+const paar={st:'aus',dir:1,timer:50+Math.random()*70,x:0,f:0,ft:0,tx:0,hold:0,ph:0,lean:0,prints:[],puffs:[]};
 function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
-  const walk=()=>{p.x+=dt*PH2*.27;const ph0=p.ph;p.ph+=dt*Math.PI*2*.95;if(p.ft>.26){p.ft=0;p.f=(p.f+1)%6}
+  const walk=()=>{p.x+=p.dir*dt*PH2*.27;const ph0=p.ph;p.ph+=dt*Math.PI*2*.95;if(p.ft>.26){p.ft=0;p.f=(p.f+1)%6}
     // bei jedem Schritt zwei Fußabdrücke je Person
     if(Math.floor(ph0/Math.PI)!==Math.floor(p.ph/Math.PI)){const g=PH2*.3,o=(Math.floor(p.ph/Math.PI)&1)?1:-1;
       for(const dx of [-g/2,g/2])p.prints.push({x:p.x+dx,dy:o,t0:t});if(p.prints.length>240)p.prints.splice(0,4)}};
@@ -364,26 +364,28 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   // Atemhauch in der kalten Luft, nur im Stehen
   if(p.st==='steht'||p.st==='schaut')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
   for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8);
-  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.x=-PH2;p.tx=PW*((LV===1?.2:.3)+Math.random()*.16);p.f=0;p.ft=0}}
+  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;p.tx=PW*((LV===1?.2:.3)+Math.random()*.16);p.f=0;p.ft=0}}
   else if(p.st==='kommt'){walk();if(p.x>=p.tx){p.st='dreht';p.f=0;p.ft=0}}
   else if(p.st==='dreht'){if(p.ft>.7){p.ft=0;if(++p.f>2){p.st='steht';p.f=0;p.timer=60+Math.random()*150}}}
   else if(p.st==='steht'){if(p.ft>2.2){p.ft=0;p.f=(p.f+1)%4}
     if(p.timer<=0){p.st='geht';p.f=0;p.ft=0}else if(Math.random()<dt/20){p.st='schaut';p.f=0;p.ft=0;p.hold=15+Math.random()*30}}
   else if(p.st==='schaut'){if(p.f<2){if(p.ft>.9){p.ft=0;p.f++}}else{p.hold-=dt;if(p.hold<=0){p.st='steht';p.f=0;p.ft=0}}}
-  else if(p.st==='geht'){if(p.ft>.6){p.ft=0;if(++p.f>3){p.st='weiter';p.f=0;p.ft=0}}}
-  else if(p.st==='weiter'){walk();if(p.x>PW+PH2){p.st='aus';p.timer=200+Math.random()*300}}}
+  else if(p.st==='geht'){if(p.ft>.6){p.ft=0;if(++p.f>3){p.st='weiter';p.f=0;p.ft=0;p.dir=LV===1?-1:1}}}
+  else if(p.st==='weiter'){walk();if(p.x>PW+PH2||p.x<-PH2){p.st='aus';p.timer=200+Math.random()*300}}}
 
 // Wie viele Stare gerade da sind, schwankt langsam zwischen den Grenzen des Ortes. Fehlen welche, fliegt ein Trupp
 // von der Seite herein; sind es zu viele, zieht ein zusammenhängender Trupp aus dem Bild.
-function popStep(roostOn){popT-=1/60;if(popT>0)return;popT=5+Math.random()*9;
-  const [lo,hi]=POP[LV],tgt=lo+(hi-lo)*clamp(vn(t*.004+popSeed,13)*1.4-.2,0,1);let act=0;const fly=[];
+function popStep(roostOn){popT-=1/60;if(popT>0)return;popT=3+Math.random()*5;
+  const [lo,hi]=POP[LV],tgt=lo+(hi-lo)*clamp(vn(t*.004+popSeed,13)*1.3+.1,0,1);let act=0;const fly=[];
   for(let i=0;i<N;i++){if(ST[i]===3||LEAVE[i])continue;act++;if(ST[i]===0)fly.push(i)}
-  const batch=Math.round((hi-lo)*(.05+.12*Math.random())+lo*.05);
+  const batch=Math.round((hi-lo)*(.08+.16*Math.random())+lo*.08);
   if(act<tgt-batch*.3&&!roostOn){const side=Math.random()<.5?-1:1,z=220+Math.random()*260,s=F/(F+z),sy=HOR*(.25+.3*Math.random()),n=Math.min(batch,Math.round(tgt-act));
-    const cx=W/2+((side<0?-.12:1.12)*W-W/2)/s,cy=HOR+(sy-HOR)/s;let k=0;
-    for(let i=0;i<N&&k<n;i++){if(ST[i]!==3)continue;k++;ST[i]=0;LEAVE[i]=0;LU[i]=0;PN[i]=0;
-      P[i*3]=cx+(Math.random()-.5)*60;P[i*3+1]=cy+(Math.random()-.5)*30;P[i*3+2]=z+(Math.random()-.5)*60;
-      V[i*3]=-side*(1.3+Math.random()*.3);V[i*3+1]=(Math.random()-.5)*.3;V[i*3+2]=(Math.random()-.5)*.3}}
+    // als lockeres, langes Band, das nach und nach ins Bild zieht, statt als Klumpen
+    const cx=W/2+((side<0?-.1:1.1)*W-W/2)/s,cy=HOR+(sy-HOR)/s,len=Math.max(200,n*.9),ph=Math.random()*6,wv=20+Math.random()*40;let k=0;
+    for(let i=0;i<N&&k<n;i++){if(ST[i]!==3)continue;const u=k/n;k++;ST[i]=0;LEAVE[i]=0;LU[i]=0;PN[i]=0;
+      const along=u*len+(Math.random()-.5)*40;
+      P[i*3]=cx-side*along;P[i*3+1]=cy+Math.sin(u*5+ph)*wv+(Math.random()-.5)*(14+30*Math.random());P[i*3+2]=z+Math.sin(u*3+ph)*80+(Math.random()-.5)*70;
+      V[i*3]=-side*(1.4+Math.random()*.35);V[i*3+1]=(Math.random()-.5)*.35;V[i*3+2]=(Math.random()-.5)*.35}}
   else if(act>tgt+batch*.3&&!roostOn&&fly.length>40){const sd=fly[(Math.random()*fly.length)|0],n=Math.min(batch,Math.round(act-tgt),fly.length);
     const d=fly.map(i=>[(P[i*3]-P[sd*3])**2+(P[i*3+1]-P[sd*3+1])**2+(P[i*3+2]-P[sd*3+2])**2,i]).sort((a,b)=>a[0]-b[0]);
     const s=F/(F+P[sd*3+2]),dir=W/2+(P[sd*3]-W/2)*s<W/2?-1:1;for(let k=0;k<n;k++)LEAVE[d[k][1]]=dir}}
@@ -641,8 +643,9 @@ function render(){
     // Fußspuren im Schnee, verblassen langsam
     for(const q of pa.prints){const a=1-(t-q.t0)/160;if(a<=0)continue;const X=q.x|0,Y=fy0-1+(q.dy>0?1:0);if(X>=0&&X<PW&&Y<PH&&mat[Y*PW+X]===1)blend(X,Y,mix(sSh,tr,.3),.45*a)}
     // Silhouette mit Licht: Kante zur Sonne warm, Oberkanten etwas Himmelslicht
-    const lx=gx<pa.x?-1:1,op=(x,y)=>x>=0&&y>=0&&x<w&&y<hh&&g[y][x]!=='.';
-    for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const ch=g[y][x];if(ch==='.')continue;let col=cl[ch];
+    const mir=LV===1&&(pa.st==='weiter'||pa.st==='geht'),gg=(x,y)=>g[y][mir?w-1-x:x];
+    const lx=gx<pa.x?-1:1,op=(x,y)=>x>=0&&y>=0&&x<w&&y<hh&&gg(x,y)!=='.';
+    for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const ch=gg(x,y);if(ch==='.')continue;let col=cl[ch];
       const side=!op(x+lx,y),other=!op(x-lx,y),up=!op(x,y-1);
       if(up)col=mix(col,skyC,.16+.3*lit*low);
       const rim=side?lit*(.4+.6*low):up?lit*low*.55:other?lit*low*.12:0;if(rim>.02)col=mix(col,rimC,Math.min(.85,rim));
