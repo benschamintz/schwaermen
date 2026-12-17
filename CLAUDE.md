@@ -42,7 +42,8 @@ Kommen ab und zu (erstes Mal nach ~1–2 min, dann alle 3–8 min) von links ins
 stehen lange mit dem Rücken zu uns, schauen zwischendurch hoch, gehen dann nach rechts weiter. Farben aus der Palette.
 Zwei Stile (`PSTIL`): 'zeichnung' = im Spiel aus Zeilenprofilen gezeichnet (Mantel, Mütze, Haar, Bauch im Profil),
 mit Lichtkante zur Sonne (`gx`,`gs`), Himmelslicht oben, Schatten vom Licht weg, Fußspuren im Schnee, Atemhauch,
-Köpfe leicht zum Schwarm gedreht; 'vorlage' = Sprite-Sheet. Entscheidung des Nutzers steht noch aus.
+Köpfe leicht zum Schwarm gedreht; 'vorlage' = Sprite-Sheet. Gewählt: 'vorlage' (Nutzer), aufgehellt auf Baumdunkel, mit Lichtkante, Schatten,
+Fußspuren und Atem; nicht schwarz.
 
 ## Orte (Level)
 Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
