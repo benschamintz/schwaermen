@@ -54,10 +54,20 @@ je Ort ändern sich Gelände (`build`), Bäume (`makeTrees`), Zaun/Pfähle und S
   Kopfweiden (`T.kind='w'`) als Segmentskelett: kurzer dicker Stamm, Ruten in Rostrot, sind Schlafplatz (Reihe 1).
   Drei Reihen runder Kronen im Nebel dahinter; Nebel `fogA` am Morgen am dichtesten (`hzf`). Falke auf 4. Pfahl im Wasser.
   Kleinerer Schwarm: 1.000 Stare (Pappelfeld 8.000); Schwarmrauschen skaliert mit der Anzahl.
+- 2 Hüttendorf im Schnee: Schneefeld mit Altgras-Inseln (`huetteGrund`), 5 Blockhütten als Vierecke ins Raster
+  (`quad`: Seitenwand, Front mit Balkenstreifen Material 6, Schneedach Material 1, Fenster Material 7). `ZB` hält ihre
+  Tiefe, damit Bäume/Stare dahinter verdeckt werden. Fenster leuchten abends/morgens (`lamp`), Lichtschein im Schnee,
+  Kaminrauch. Weiße Birke (`kind 'b'`), kahle Baumreihe als Schlafplatz, Zaun von vorn links.
+- 3 Lärchenhang im Tauwetter: gelbgrüne Wiese Material 9 mit Schneeresten (`hangGrund`), blauer Hügelzug Material 8,
+  Lärchen (`kind 'l'`) mit hängenden rostbraunen Zweigen, stärkerer Wind, Weidezaun von vorn rechts.
+- 4 Dünen im Wind: Sandkamm (`duene`) vor dem Meer (Material 5 ab z 950), Strandhafer, Kiefern (`kind 'k'`) vom
+  Seewind gebeugt auf dem Kamm, Sandzaunpfähle, Sandfahnen statt Schnee, Dauerwind schiebt den Schwarm. Am Ende des
+  Renders wird alles in Sepia mit Schraffur umgerechnet (Radierung).
 Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
 
 ## To-do
-1. Weitere Orte: Hüttendorf im Schnee, Lärchenhang, Dünen (Konzepte in `docs/levels/`). Kopfweiden: Kahn mit Fischer.
+1. Weitere Orte aus `docs/levels/`: Feldweg in der Dämmerung, Hügel mit Baumblöcken; Schneefall-Wetter für alle Orte.
+   Kopfweiden: Kahn mit Fischer. Hüttendorf: Stare auch auf Dachfirsten landen lassen.
 2. Musik aus dem separaten Projekt „Nachklang“; später ggf. Playlist.
 3. Grußtexte des Nutzers in `gruesse.txt` einsetzen.
 
