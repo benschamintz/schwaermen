@@ -149,7 +149,14 @@ function makeTrees(){
   else if(LV===2){const ZR=760,ext=(W/2)*(F+ZR)/F*1.08;
     for(let x=W/2-ext;x<W/2+ext;x+=26+r()*30)if(r()>.3){plant(x,ZR+(r()-.5)*120,1);trees[trees.length-1].h*=.55+.15*r()}
     plant(W/2-RW*.28,105,3);Object.assign(trees[trees.length-1],{kind:'b'});trees[trees.length-1].h*=.55;
-    [[.62,560],[.75,600],[-.2,620]].forEach(([fx,z])=>{plant(W/2+RW*fx,z,3);trees[trees.length-1].h*=.6})}
+    [[.62,560],[.75,600],[-.2,620]].forEach(([fx,z])=>{plant(W/2+RW*fx,z,3);trees[trees.length-1].h*=.6});
+    // weitere Bäume zwischen den Hütten: Birken und kahle Laubbäume
+    [[.55,150,'b',.5],[.8,235,0,.62],[1.45,175,0,.7],[-.78,410,'b',.52],[.05,520,0,.58],[-.35,690,0,.6],[1.2,520,'b',.5],[-1.6,300,0,.66]].forEach(([fx,z,k,hf])=>{
+      plant(W/2+RW*fx,z,3);const T=trees[trees.length-1];if(k)T.kind=k;T.h*=hf*(.9+.2*r())});
+    // alte Stromleitung quer durchs Dorf: schiefe Holzmasten, durchhängende Drähte, auf denen Stare sitzen
+    {const zL=120,ext=(W/2)*(F+zL)/F*1.15,sp=175;for(let x=W/2-ext;x<W/2+ext;x+=sp*(.9+.2*r())){plant(x,zL+(r()-.5)*6,3);
+      const T=trees[trees.length-1];T.kind='p';T.h=UNIT*2.5;T.lean=(r()-.5)*.08;T.span=x+sp<W/2+ext?sp:0}
+      const P2=trees.filter(T=>T.kind==='p');P2.forEach((T,k)=>{if(P2[k+1])T.span=P2[k+1].x-T.x})}}
   // Lärchenhang: Bäume stehen auf dem Hang; v = wie weit unten am Hang (0 Kamm, 1 vorn), daraus Größe und Fußpunkt
   else if(LV===3){[[.03,.62],[.1,.2],[.17,.4],[.24,.08],[.31,.3],[.4,.14],[.47,.5],[.55,.06],[.62,.24],[.7,.1],[.78,.36],[.86,.16],[.93,.55],[.99,.25]].forEach(([fx,v])=>{
       const s=.3+.62*v,z=F/s-F,X=fx*PW,cr=HILL[Math.min(PW-1,X|0)],y=cr+v*(PH-cr)*.92;
@@ -168,6 +175,14 @@ function makeTrees(){
       for(let b=0;b<nr;b++){const hd=heads[(rr()*heads.length)|0],a=(rr()*2-1)*.7+(rr()-.5)*.4,side=a<0?-1:1,L=h*(.25+.85*rr()*rr()+.1*rr()),th=th0*.1*(.6+.8*rr());
         const ns=L>h*.6?5:4,bend=(rr()-.5)*.18,droop=L>h*.55?side*(.06+rr()*.1):0;let bp=hd;
         for(let c=0;c<ns;c++)bp=add(T,bp,c===0?a:bend+droop*(c/ns)+(rr()-.5)*.12,L/ns,th*(1-c*.17),side,c<ns-1?1:2)}
+      T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
+    // Strommast: Holzmast mit Querträger; von hier hängen die Drähte zum nächsten Mast (Kettenlinie aus Segmenten)
+    if(T.kind==='p'){const h=T.h,A=UNIT*.26;T.seg0=segs.length;let p=-1;
+      for(let k=0;k<4;k++)p=add(T,p,k?0:T.lean,h/4,UNIT*.05*(1-k*.08),0,0);
+      const arms=[add(T,p,-Math.PI/2,A,UNIT*.022,0,0),add(T,p,Math.PI/2,A,UNIT*.022,0,0)];
+      if(T.span>0){const wire=(from,base,sag)=>{const n=12;let prev=base,bp=from;
+          for(let k=0;k<n;k++){const u=(k+.5)/n,a=Math.atan(4*sag*(1-2*u)/T.span);bp=add(T,bp,a-prev,T.span/n/Math.cos(a),UNIT*.014,1,1);prev=a}};
+        wire(arms[0],Math.PI,T.span*.1);wire(arms[1],0,T.span*.1)}
       T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
     // Lärche: hoher Stamm, waagrechte, nach außen hängende Äste, nach oben kürzer
     if(T.kind==='l'){const rr=rng(700+T.i*13),h=T.h,nT=15,sl=h/nT,th0=h*.011;T.seg0=segs.length;let p=-1;
@@ -307,10 +322,10 @@ function treeFK(){
   const wind=(.35+.65*vn(t*.08,2))*(LV===3?1.7:1);
   LOAD.fill(0);for(let i=0;i<N;i++)if(ST[i]===2)LOAD[PS[i]]+=1;
   for(let i=LOAD.length-1;i>=0;i--){const p=SP[i];if(p>=0&&SD[i]>=1)LOAD[p]+=LOAD[i]*.5}
-  for(const T of trees){const gust=Math.sin(t*1.25-T.x*.012+T.z*.01);
+  for(const T of trees){const gust=Math.sin(t*1.25-T.x*.012+T.z*.01),wk=T.kind==='p'?0:1,lk=T.kind==='p'?.03:1;
     for(let i=T.seg0;i<T.seg1;i++){const d=SD[i];
-      const sway=wind*(d?.012*(d+1)*Math.sin(t*1.9+SWP[i])+.01*gust:.0028*gust);
-      const spread=SSIDE[i]*Math.min(.5,LOAD[i]*.03/(STH[i]+.4));
+      const sway=wk*wind*(d?.012*(d+1)*Math.sin(t*1.9+SWP[i])+.01*gust:.0028*gust);
+      const spread=lk*SSIDE[i]*Math.min(.5,LOAD[i]*.03/(STH[i]+.4));
       BV[i]+=((sway+spread)-BEND[i])*.045-BV[i]*.09;BEND[i]+=BV[i];
       const p=SP[i],a=(p<0?-Math.PI/2:ANG[p])+SR[i]+BEND[i],L=SL[i]*T.s;ANG[i]=a;
       const x0=p<0?T.sx:SX1[p],y0=p<0?T.sy:SY1[p];SX0[i]=x0;SY0[i]=y0;SX1[i]=x0+Math.cos(a)*L;SY1[i]=y0+Math.sin(a)*L}}
@@ -320,7 +335,10 @@ function perchPos(i){const s=PS[i],u=PT[i],T=trees.byI[STREE[s]];const sx=lerp(S
 function takeoff(i){ST[i]=0;const s=PS[i];BV[s]-=SSIDE[s]*.012;
   const T=trees.byI[STREE[s]],pf=T.panic?1:.6;V[i*3]=(Math.random()-.5)*1.4*pf;V[i*3+1]=(-.9-Math.random()*.8)*pf-.2;V[i*3+2]=(Math.random()-.5)*1.1*pf;PN[i]=T.panic?.5:0}
 const rowSort=(a,b)=>a.row===1?a.x-b.x:a.z-b.z;
-function crowns(list){return list.map(T=>{const w=unproj(T.sx,T.sy-T.h*T.s*.62,T.z);return{T,x:w[0],y:w[1],z:T.z}})}
+function crowns(list){return list.flatMap(T=>{
+  // Stromleitung: Ziele auf Drahthöhe, am Mast und in der Mitte des Felds
+  if(T.kind==='p'){const y=GYW-T.h*.97;return T.span>0?[.12,.3,.5,.7,.88].map(u=>({T,x:T.x+T.span*u,y:y+T.span*.4*u*(1-u),z:T.z})):[]}
+  const w=unproj(T.sx,T.sy-T.h*T.s*.62,T.z);return[{T,x:w[0],y:w[1],z:T.z}]})}
 // spontane Entscheidung: der Star wählt einen der nächstgelegenen Bäume
 function decide(i){const c=cyc.cands;if(!c||!c.length)return;const px=P[i*3],py=P[i*3+1],pz=P[i*3+2];let a=null,b=null,da=1e18,db=1e18;
   for(const k of c){if(k.T.flushAt<1e8)continue;const d=(k.x-px)**2+(k.y-py)**2*.7+(k.z-pz)**2;if(d<da){b=a;db=da;a=k;da=d}else if(d<db){b=k;db=d}}
@@ -364,7 +382,7 @@ const PROW={kommt:0,dreht:1,steht:2,zeigt:3,geht:1,weiter:4};
 const paar={st:'aus',dir:1,timer:3,x:0,f:0,ft:0,tx:0,hold:0,ph:0,prints:[],puffs:[],next:-1};
 function paarReset(){Object.assign(paar,{st:'aus',dir:1,timer:2+Math.random()*3,f:0,ft:0,prints:[],puffs:[],next:-1})}
 function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
-  const walk=n=>{p.x+=p.dir*dt*PH2*(p.next>=0?.36:.27);const ph0=p.ph;p.ph+=dt*Math.PI*2*.95;if(p.ft>.175){p.ft=0;p.f=(p.f+1)%n}
+  const walk=n=>{p.x+=p.dir*dt*PH2*(p.next>=0?.36:.27);const ph0=p.ph;p.ph+=dt*Math.PI*2*1.5;if(p.ft>.11){p.ft=0;p.f=(p.f+1)%n}
     // bei jedem Schritt zwei Fußabdrücke
     if(Math.floor(ph0/Math.PI)!==Math.floor(p.ph/Math.PI)){const g=PH2*.3,o=(Math.floor(p.ph/Math.PI)&1)?1:-1;
       for(const dx of [-g/2,g/2])p.prints.push({x:p.x+dx,dy:o,t0:t});if(p.prints.length>240)p.prints.splice(0,4)}};
@@ -626,8 +644,8 @@ function render(){
     const lx=gx<pa.x?-1:1,op=(x,y)=>x>=0&&y>=0&&x<w&&y<hh&&gg(x,y)!=='.';
     for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const ch=gg(x,y);if(ch==='.')continue;let col=lp[L0.indexOf(ch)];
       const side=!op(x+lx,y),other=!op(x-lx,y),up=!op(x,y-1);
-      if(up)col=mix(col,skyC,.1+.25*lit*low);
-      const rim=side?lit*(.3+.5*low):up?lit*low*.45:other?lit*low*.1:0;if(rim>.02)col=mix(col,rimC,Math.min(.75,rim));
+      if(up)col=mix(col,skyC,.06+.12*lit*low);
+      const rim=side?lit*(.12+.22*low):up?lit*low*.2:other?lit*low*.05:0;if(rim>.02)col=mix(col,rimC,Math.min(.35,rim));
       blend(X0+x,Y0+y,col,.98)}
     // Atemhauch in der kalten Luft
     for(const q of pa.puffs){const a=1-q.a/1.8,X=X0+w*(q.k?.7:.3)+q.dx*q.a*3,Y=Y0+H*.06-q.a*2.4,c=mix(hor,[250,250,250],.55);blend(X,Y,c,.32*a);if(q.a>.5)blend(X+1,Y,c,.18*a)}}

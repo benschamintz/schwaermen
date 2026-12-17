@@ -46,12 +46,12 @@ Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Tit
 Zwei Figuren (Nutzer und seine Freundin) aus dem farbigen Sprite-Sheet `PAAR` (46 px hoch, Palette `PAAR_PAL` mit 14
 Farben, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe ihrer Standtiefe `PZ` herunter (Körper
 `PMAN`·`UNIT`, ≈1,45× Zaunpfahl). Zeilen: gehen, umdrehen, stehen/anlehnen, zeigen, weitergehen.
-Gehbilder (6) mit echten Schrittstellungen aus der Vorlage, ca. 0,175 s je Bild; `paarScale` nimmt das mittlere Pixel
+Gehbilder (6) mit echten Schrittstellungen aus der Vorlage, 0,11 s je Bild (Gehtempo unverändert); `paarScale` nimmt das mittlere Pixel
 jeder Zelle (keine Mehrheitswahl), damit Beinlücken erhalten bleiben. Keine prozedural bewegten Beine („Gummibeine“).
 Ablauf je Szene: 2–5 s nach dem Aufbau kommen sie von links, drehen sich um, lehnen sich aneinander, er zeigt ab und zu
 nach oben, sie warten. Erst wenn der Ort-Knopf gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
 näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser); sind sie draußen, wechselt der Ort (`wechsle`).
-Licht: Farben mit der Helligkeit des Schneelichts, Hauch Himmelsfarbe, Lichtkante zur Sonne, Schatten, Fußspuren, Atem.
+Licht: Farben mit der Helligkeit des Schneelichts, Hauch Himmelsfarbe, schwache Lichtkante zur Sonne, Schatten, Fußspuren, Atem.
 Sie werden zuletzt gezeichnet und verdecken auch den Falken.
 
 ## Orte (Level)
@@ -68,7 +68,9 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
 - 2 Hüttendorf im Schnee (Horizont bei 50 %, F 165): Hütten laufen vom linken Vordergrund diagonal in die Tiefe; Schneefeld mit Altgras-Inseln (`huetteGrund`), 5 Blockhütten als Vierecke ins Raster
   (`quad`: Seitenwand, Front mit Balkenstreifen Material 6, Schneedach Material 1, Fenster Material 7). `ZB` hält ihre
   Tiefe, damit Bäume/Stare dahinter verdeckt werden. Fenster leuchten abends/morgens (`lamp`), Lichtschein im Schnee,
-  Kaminrauch. Weiße Birke (`kind 'b'`), kahle Baumreihe als Schlafplatz, kein Zaun.
+  Kaminrauch. Birken (`kind 'b'`) und kahle Bäume zwischen den Hütten, kahle Baumreihe als Schlafplatz, kein Zaun.
+  Alte Stromleitung quer durchs Dorf (z 120): Holzmasten (`kind 'p'`) mit Querträger, je zwei durchhängende Drähte als
+  Segmentkette zum nächsten Mast (`T.span`); Stare landen auf den Drähten (`crowns` gibt Ziele entlang des Felds).
 - 3 Lärchenhang im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer Hügelzug
   Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
   (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
