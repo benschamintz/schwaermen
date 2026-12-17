@@ -36,7 +36,8 @@ Gruß blendet nach 3,5 s am Himmel ein, nach 16 s aus; Briefumschlag oben rechts
 Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Titel.
 
 ## Das Paar
-Zwei Silhouetten (Nutzer und seine Freundin) aus `PAAR` (Sprite-Sheet, ~17 px hoch, auf Spielpixel heruntergerechnet).
+Zwei Silhouetten (Nutzer und seine Freundin) aus `PAAR` (Sprite-Sheet in 46 px, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe ihrer
+  Standtiefe `PZ` herunter (Körper `PMAN`·Augenhöhe, ≈1,45× Zaunpfahl), Schrittweite skaliert mit.
 Kommen ab und zu (erstes Mal nach ~1–2 min, dann alle 3–8 min) von links ins Bild, gehen im Profil, drehen sich um,
 stehen lange mit dem Rücken zu uns, schauen zwischendurch hoch, gehen dann nach rechts weiter. Farben aus der Palette.
 
