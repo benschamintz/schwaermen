@@ -1,0 +1,9 @@
+# Grüße für Schwärmen – eine Zeile pro Person:
+#   Anrede | Grußtext | Unterschrift
+# Die Anrede wird genau so angezeigt, wie sie hier steht, und bestimmt den Link.
+# Zeilenumbruch im Text: //   (zwei Schrägstriche)
+# Die Zeile mit * gilt für alle Links, die hier nicht stehen.
+# Zeilen mit # am Anfang werden ignoriert.
+
+* | [Hier kommt dein Grußtext hin.] |
+Lieber Max Mustermann | [Beispiel: ein eigener Text nur für Max.] // [Zweite Zeile.] | [Dein Benjamin]

@@ -1,0 +1,45 @@
+# Schwärmen – Projektbriefing für Claude
+
+Entspannender Pixel-Art-Simulator einer Stare-Murmuration als digitale Grußkarte. Ruhig, organisch, malerisch –
+nichts soll wie ein harter Befehl von außen wirken. Bei offenen Punkten vorher kurz nachfragen.
+
+## Technik
+- Eine Datei `site/index.html`, Canvas-Pixelrenderer ohne Bibliotheken. Logische Welt ~215 Zeilen, Pixelraster PW×PH
+  mit Faktor Q; Umschalter Grob/Fein (Standard Grob). Ziel: iPad Pro und älteres Handy, Touch zuerst.
+- Hosting: Netlify-Projekt „schwaermen“, veröffentlicht `site/` (siehe netlify.toml). `_redirects`: `/* /index.html 200`.
+
+## Szene
+Tiefe Augenhöhe, Horizont bei 70 % (Hochformat: Weitwinkel, mehr Himmel). Hinten durchgehende Pappelreihe parallel zum
+Horizont, vorn 5 einzelne Pappeln, Zaun von vorn links bis hinter die Reihe, Stoppelacker mit Schnee in den Furchen,
+ferne Baumgruppen im Nebel. Gedämpfte Malerei-Palette nach Tageszeit (Keyframes), Wolkendecke, Schneefall,
+Tag-Nacht-Zyklus. Pappeln als Segmentskelett mit Federn: Wind, Zweige spreizen sich unter der Last der Stare.
+
+## Schwarm (8.000 Boids, 3D mit Perspektive)
+Sichtweite 28, 8 Nachbarn, Abstoßung Radius 25/Stärke 0,12, Abstand in Flugrichtung −65 % (Schlieren),
+Gleichrichtung 0,065, Zusammenhalt 0,0005, Zug zum Ziel 0,0011 ab 300, Tempo 1,0–1,9, Trägheit max. 0,06/Schritt,
+Schreckweitergabe 0,9, sanfte Kraft hält sie im Bild. Lenkkräfte im Wechsel jede 2. Runde.
+Rhythmus: Start in den Bäumen; Flug und Rast etwa halb-halb; Landen ist ansteckend (Lust springt auf Nachbarn über,
+jeder wählt spontan einen nahen Baum); Aufbruch als Welle von Baum zu Baum; abends setzen sich erst einzelne Trupps,
+nachts Schlafplatz in der hinteren Reihe, aufgescheuchte Bäume beruhigen sich nach ~14 s; morgens Aufbruchswelle.
+
+## Falke
+Sitzt auf dem 4. Zaunpfahl. Bei Berührung kreist er eigenwillig um den Zeiger (nie stehend), Tippen = Zustoßen.
+Über einer Krone scheucht er den Baum sofort auf, Alarm springt auf ±5 Nachbarbäume. Nach 6 s ohne Berührung zurück.
+
+## Ton
+Web Audio ohne Dateien: rosa Rauschen in langen Schleifen, Wind in 3 Schichten mit Böen, Schwarmrauschen lauter und
+heller bei nahen Vögeln (Stereo), leichter Nachhall. `SOUNDTRACK.src` vorbereitet (Datei neben index.html).
+
+## Grußkarte
+Widmung aus dem Link (`/lieber-max`, `--` = Bindestrich; in der Chat-Vorschau `#lieber-max`). Texte in `gruesse.txt`.
+Gruß blendet nach 3,5 s am Himmel ein, nach 16 s aus; Briefumschlag oben rechts holt ihn zurück.
+Leiste (Uhrzeit, Pause, Ton, Grob/Fein) unten hinter einem Pfeil eingeklappt, kein Titel.
+
+## To-do
+1. Weitere Landschaften als Level im Menü – erst nach Inspirationsbildern und Ideen des Nutzers.
+2. Musik aus dem separaten Projekt „Nachklang“; später ggf. Playlist.
+3. Grußtexte des Nutzers in `gruesse.txt` einsetzen.
+
+## Arbeitsweise
+Kleine Schritte, jede Änderung im Browser prüfen (Screenshots, fps, Konsolenfehler). Persönliche Inhalte kommen vom
+Nutzer – nichts erfinden.
