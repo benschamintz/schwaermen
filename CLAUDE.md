@@ -6,7 +6,8 @@ nichts soll wie ein harter Befehl von außen wirken. Bei offenen Punkten vorher 
 ## Technik
 - Eine Datei `site/index.html`, Canvas-Pixelrenderer ohne Bibliotheken. Logische Welt ~215 Zeilen, Pixelraster PW×PH
   mit Faktor Q; nur grobe Auflösung (Fein-Modus entfernt). Ziel: iPad Pro und älteres Handy, Touch zuerst.
-- Hosting: Netlify-Projekt „schwaermen“, veröffentlicht `site/` (siehe netlify.toml). `_redirects`: `/* /index.html 200`.
+- Hosting: Netlify-Projekt „schwaermen“, mit GitHub `benschamintz/schwaermen` verbunden: jeder Push auf `main`
+  geht automatisch online. Veröffentlicht `site/` (siehe netlify.toml). Änderungen über Branch + Pull Request. `_redirects`: `/* /index.html 200`.
 
 ## Szene
 Tiefe Augenhöhe, Horizont bei 70 % (Hochformat: Weitwinkel, mehr Himmel). Hinten durchgehende Pappelreihe parallel zum
