@@ -35,8 +35,18 @@ Widmung aus dem Link (`/lieber-max`, `--` = Bindestrich; in der Chat-Vorschau `#
 Gruß blendet nach 3,5 s am Himmel ein, nach 16 s aus; Briefumschlag oben rechts holt ihn zurück.
 Leiste (Uhrzeit, Pause, Ton, Grob/Fein) unten hinter einem Pfeil eingeklappt, kein Titel.
 
+## Orte (Level)
+Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
+je Ort ändern sich Gelände (`build`), Bäume (`makeTrees`), Zaun/Pfähle und Sonderdarstellung im `render`.
+- 0 Pappelfeld: wie oben beschrieben.
+- 1 Kopfweiden am Fluss: Fluss zwischen `zN(x)` und `zFar(x)` als Material 5. Wasser spiegelt den Himmel (Zeile
+  `2*PHOR-y`) mit Kräuseln; Bäume, Pfähle und Stare werden an ihrer Standlinie bzw. der Wasserebene gespiegelt.
+  Kopfweiden (`T.kind='w'`) als Segmentskelett: kurzer dicker Stamm, Ruten in Rostrot, sind Schlafplatz (Reihe 1).
+  Drei Reihen runder Kronen im Nebel dahinter; Nebel `fogA` am Morgen am dichtesten (`hzf`). Falke auf 4. Pfahl im Wasser.
+Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
+
 ## To-do
-1. Weitere Landschaften als Level im Menü – erst nach Inspirationsbildern und Ideen des Nutzers.
+1. Weitere Orte: Hüttendorf im Schnee, Lärchenhang, Dünen (Konzepte in `docs/levels/`). Kopfweiden: Kahn mit Fischer.
 2. Musik aus dem separaten Projekt „Nachklang“; später ggf. Playlist.
 3. Grußtexte des Nutzers in `gruesse.txt` einsetzen.
 
