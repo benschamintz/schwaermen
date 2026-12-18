@@ -75,6 +75,7 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
   Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
   (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
 Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
+Skizzen der vier übrigen Referenzen zur Auswahl: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
 
 ## To-do
 1. Weitere Orte aus `docs/levels/`: Feldweg in der Dämmerung, Hügel mit Baumblöcken; Schneefall-Wetter für alle Orte.
