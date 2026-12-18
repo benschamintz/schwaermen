@@ -13,7 +13,7 @@ nichts soll wie ein harter Befehl von außen wirken. Bei offenen Punkten vorher 
 Tiefe Augenhöhe, Horizont bei 70 % (Hochformat: Weitwinkel, mehr Himmel). Hinten durchgehende Pappelreihe parallel zum
 Horizont, vorn 5 einzelne Pappeln, Zaun von vorn links bis hinter die Reihe, Stoppelacker mit Schnee in den Furchen,
 ferne Baumgruppen im Nebel. Gedämpfte Malerei-Palette nach Tageszeit (Keyframes), Wolkendecke, Schneefall,
-Tag-Nacht-Zyklus. Pappeln als Segmentskelett mit Federn: Wind, Zweige spreizen sich unter der Last der Stare.
+Tag-Nacht-Zyklus. Die Uhr beginnt beim Laden um 7:12 und läuft über Ortswechsel weiter. Pappeln als Segmentskelett mit Federn: Wind, Zweige spreizen sich unter der Last der Stare.
 
 ## Schwarm (Boids, 3D mit Perspektive)
 Sichtweite 28, 8 Nachbarn, Abstoßung Radius 25/Stärke 0,12, Abstand in Flugrichtung −65 % (Schlieren),
@@ -22,7 +22,7 @@ Schreckweitergabe 0,9, sanfte Kraft hält sie im Bild. Lenkkräfte im Wechsel je
 Anzahl je Ort `POP` (von–bis): Pappelfeld 1.000–8.000, Kopfweiden 100–1.000, Hüttendorf 2.000–4.000,
 Lärchenhang 1.000–7.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
 langsam schwanken (Mittel eher oben); fehlen Vögel, zieht alle 3–8 s ein Trupp als lockeres, langes Band von der
-Seite herein (kein Klumpen); sind es zu viele, zieht ein zusammenhängender
+Seite herein (kein Klumpen; jeder Vogel startet in seiner Tiefe außerhalb des Bildrands); sind es zu viele, zieht ein zusammenhängender
 Trupp (`LEAVE`) aus dem Bild. Abwesende Stare haben Zustand 3. Nachts kein Kommen und Gehen.
 Zugvögel (`zug`): tagsüber alle 1,5–4 min ein Keil aus 9–24 Vögeln weit hinten, nur über Himmelspixeln.
 Rhythmus: Start in den Bäumen; Flug und Rast etwa halb-halb; Landen ist ansteckend (Lust springt auf Nachbarn über,
@@ -30,7 +30,7 @@ jeder wählt spontan einen nahen Baum); Aufbruch als Welle von Baum zu Baum; abe
 nachts Schlafplatz in der hinteren Reihe, aufgescheuchte Bäume beruhigen sich nach ~14 s; morgens Aufbruchswelle.
 
 ## Falke
-Sitzt auf dem 4. Zaunpfahl. Bei Berührung kreist er eigenwillig um den Zeiger (nie stehend), Tippen = Zustoßen.
+Sitzt auf dem 4. Zaunpfahl (`PERCH`; Hüttendorf: auf einem Schornstein). Bei Berührung kreist er eigenwillig um den Zeiger (nie stehend), Tippen = Zustoßen.
 Über einer Krone scheucht er den Baum sofort auf, Alarm springt auf ±5 Nachbarbäume. Nach 6 s ohne Berührung zurück.
 
 ## Ton
@@ -43,15 +43,16 @@ Gruß blendet nach 3,5 s am Himmel ein, nach 16 s aus; Briefumschlag oben rechts
 Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Titel.
 
 ## Das Paar
-Zwei Silhouetten (Nutzer und seine Freundin) aus `PAAR` (Sprite-Sheet in 46 px, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe ihrer
-  Standtiefe `PZ` herunter (Körper `PMAN`·Augenhöhe, ≈1,45× Zaunpfahl), Schrittweite skaliert mit.
-Kommen ab und zu (erstes Mal nach ~1–2 min, dann alle 3–8 min) von links ins Bild, gehen im Profil, drehen sich um,
-stehen lange mit dem Rücken zu uns, schauen zwischendurch hoch, gehen dann nach rechts weiter (Kopfweiden: zurück
-nach links, gespiegelt, damit sie nicht übers Wasser laufen). Farben aus der Palette.
-Zwei Stile (`PSTIL`): 'zeichnung' = im Spiel aus Zeilenprofilen gezeichnet (Mantel, Mütze, Haar, Bauch im Profil),
-mit Lichtkante zur Sonne (`gx`,`gs`), Himmelslicht oben, Schatten vom Licht weg, Fußspuren im Schnee, Atemhauch,
-Köpfe leicht zum Schwarm gedreht; 'vorlage' = Sprite-Sheet. Gewählt: 'vorlage' (Nutzer), aufgehellt auf Baumdunkel, mit Lichtkante, Schatten,
-Fußspuren und Atem; nicht schwarz.
+Zwei Figuren (Nutzer und seine Freundin) aus dem farbigen Sprite-Sheet `PAAR` (46 px hoch, Palette `PAAR_PAL` mit 14
+Farben, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe ihrer Standtiefe `PZ` herunter (Körper
+`PMAN`·`UNIT`, ≈1,45× Zaunpfahl). Zeilen: gehen, umdrehen, stehen/anlehnen, zeigen, weitergehen.
+Gehbilder (6) mit echten Schrittstellungen aus der Vorlage, 0,11 s je Bild (Gehtempo unverändert); `paarScale` nimmt das mittlere Pixel
+jeder Zelle (keine Mehrheitswahl), damit Beinlücken erhalten bleiben. Keine prozedural bewegten Beine („Gummibeine“).
+Ablauf je Szene: 2–5 s nach dem Aufbau kommen sie von links, drehen sich um, lehnen sich aneinander, er zeigt ab und zu
+nach oben, sie warten. Erst wenn der Ort-Knopf gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
+näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser); sind sie draußen, wechselt der Ort (`wechsle`).
+Licht: Farben mit der Helligkeit des Schneelichts, Hauch Himmelsfarbe, schwache Lichtkante zur Sonne, Schatten, Fußspuren, Atem.
+Sie werden zuletzt gezeichnet und verdecken auch den Falken.
 
 ## Orte (Level)
 Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
@@ -61,16 +62,20 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
 - 1 Kopfweiden am Fluss (Horizont höher, F 160): Fluss als S-Kurve von vorn rechts nach hinten (`rivC(z)`, `rivW(z)`),
   Material 5; Weidenreihe am linken Ufer läuft in die Tiefe. Wasser spiegelt den Himmel (Zeile
   `2*PHOR-y`) mit Kräuseln; Bäume, Pfähle und Stare werden an ihrer Standlinie bzw. der Wasserebene gespiegelt.
-  Kopfweiden (`T.kind='w'`) als Segmentskelett: kurzer dicker Stamm, Ruten in Rostrot, sind Schlafplatz (Reihe 1).
+  Kopfweiden (`T.kind='w'`) als Segmentskelett: geneigter dicker Stamm, knorriger Kopf aus 3–5 Stummeln, daraus
+  gekrümmte Ruten sehr unterschiedlicher Länge (lange hängen leicht), Rostrot; Schlafplatz (Reihe 1).
   Drei Reihen runder Kronen im Nebel dahinter; Nebel `fogA` am Morgen am dichtesten (`hzf`). Falke auf 4. Pfahl im Wasser.
 - 2 Hüttendorf im Schnee (Horizont bei 50 %, F 165): Hütten laufen vom linken Vordergrund diagonal in die Tiefe; Schneefeld mit Altgras-Inseln (`huetteGrund`), 5 Blockhütten als Vierecke ins Raster
   (`quad`: Seitenwand, Front mit Balkenstreifen Material 6, Schneedach Material 1, Fenster Material 7). `ZB` hält ihre
   Tiefe, damit Bäume/Stare dahinter verdeckt werden. Fenster leuchten abends/morgens (`lamp`), Lichtschein im Schnee,
-  Kaminrauch. Weiße Birke (`kind 'b'`), kahle Baumreihe als Schlafplatz, Zaun von vorn links.
+  Kaminrauch. Birken (`kind 'b'`) und kahle Bäume zwischen den Hütten, kahle Baumreihe als Schlafplatz, kein Zaun.
+  Alte Stromleitung quer durchs Dorf (z 120): Holzmasten (`kind 'p'`) mit Querträger, je zwei durchhängende Drähte als
+  Segmentkette zum nächsten Mast (`T.span`); Stare landen auf den Drähten (`crowns` gibt Ziele entlang des Felds).
 - 3 Lärchenhang im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer Hügelzug
   Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
   (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
 Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
+Skizzen der vier übrigen Referenzen zur Auswahl: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
 
 ## To-do
 1. Weitere Orte aus `docs/levels/`: Feldweg in der Dämmerung, Hügel mit Baumblöcken; Schneefall-Wetter für alle Orte.
