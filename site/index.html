@@ -102,20 +102,22 @@ function palette(h){let i=0;while(KEYS[i+1].h<=h)i++;const a=KEYS[i],b=KEYS[i+1]
 let F=220;
 // Je Ort eigener Horizont (Anteil des Bodens an der Bildhöhe) und eigene Brennweite F (kleiner = mehr Tiefe).
 // Größen in festen Welteinheiten: UNIT = Augenhöhe auf dem Pappelfeld (≈2,6 m), damit Bäume und Menschen gleich groß bleiben.
-const ORT_GF=[.3,.48,.5,.3],ORT_F=[220,160,165,220],UNIT=64.5;
+const ORT_GF=[.3,.48,.5,.3,.7],ORT_F=[220,160,165,220,160],UNIT=64.5;
 let fence,drawList,W,H,HOR,HC,GYW,RW,S,img,buf,mat,shade,haze,DTH,CT,CLT,CW,stars,snow,N,trees,falcon,cyc;
 let SP,SR,SL,STH,SSIDE,SD,STREE,ANG,BEND,BV,LOAD,SX0,SY0,SX1,SY1,SWP;
-let PERCH={x:0,y:0,z:0},HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
+let PERCH={x:0,y:0,z:0},HSP=0,HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
 const CS=28;
+const scrW=(u,v)=>{const Y=PH-HSP*(1-v),sg=Math.max(.02,(Y/Q-HOR)/HC),z=F/sg-F;return[W/2+(u*W-W/2)/sg,z]};
 const proj=(x,y,z)=>{const s=F/(F+z);return[W/2+(x-W/2)*s,HOR+(y-HOR)*s,s]};
 const unproj=(sx,sy,z)=>{const s=F/(F+z);return[W/2+(sx-W/2)/s,HOR+(sy-HOR)/s]};
 
 // Orte: 0 = Pappelfeld, 1 = Kopfweiden am Fluss
-const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang'],
-  POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000]], // Zahl der Stare je Ort: von–bis
+const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser'],
+  POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000],[1000,5000]], // Zahl der Stare je Ort: von–bis
  WR=hx('#8e4a3c'),WT=hx('#b8704e');
 const LR=hx('#9c5e2e'),LT=hx('#c08548'),BW=hx('#dcd8d0'),WIN=hx('#f2b35a'),RIDGE=hx('#3f5c7a'),MEAD=hx('#b8b23a'),MEADS=hx('#7f8030');
 let ZB,huts=[],winList=[],chimList=[];
+const REFL_LV=[1,4];let REFL=false;
 let LV=(()=>{try{return Math.min(ORTE.length-1,+localStorage.getItem('murm-ort')||0)}catch(e){return 0}})(),fogA=0;
 // Fluss: nahes und fernes Ufer als Tiefe z über der Weltkoordinate x
 // Fluss als Diagonale: vorn rechts breit, nach hinten links schmal und weit weg
@@ -130,6 +132,14 @@ function huetteGrund(i,X,Y,xw,z,sg,hz){haze[i]=hz;const g=fbm(xw*.03+7,z*.03),dr
 function hangGrund(i,X,Y,xw,z,sg,hz){haze[i]=hz;const sn=fbm(xw*.018+3,z*.02);
   if(sn>.6+.04*Math.sin(xw*.01)){mat[i]=1;shade[i]=clamp(.55+1.2*(sn-.6)+.1*(vn(X*.5,Y*.5)-.5),0,1)}
   else{mat[i]=9;shade[i]=clamp(.35+.45*fbm(xw*.04,z*.05)+.15*(vn(X*.8,Y*.3)-.5)+.25*(xw-W/2)/W,0,1)}}
+// Spiegelwasser: breiter, stiller Fluss; links vorn Schneeböschung, rechts ein Uferkeil unter der Baumreihe
+function spiegelGrund(i,X,Y,xw,z,sg,hz){const u=X/PW,v=1-(PH-Y)/HSP,e=(vn(X/Q*.09,Y/Q*.09)-.5)*.025;haze[i]=hz;
+  const lb=v-(.62+(1-.62)*u/.35)+e,rb=v-(.34+(.56-.34)*(u-.62)/.38)+e,far=v-.36-e*.6;
+  const water=far>0&&lb<0&&(u<.62||rb>0);
+  if(water){mat[i]=5;shade[i]=clamp(.3+.5*(1-v),0,1);return}
+  const nearW=Math.min(Math.abs(lb),far>0?Math.abs(far):1,Math.abs(rb));
+  if(lb>=0&&lb<.03&&hash(X,Y*3)<.55-lb*14){mat[i]=3;shade[i]=clamp(.2+.4*vn(X*.8,Y*.3),0,1);return}
+  mat[i]=1;shade[i]=clamp(.6+.35*(fbm(xw*.05,z*.04)-.5)+.12*(vn(X*.4,Y*.6)-.5)-(nearW<.012?.25:0),0,1)}
 function weideGrund(i,X,Y,xw,z,sg,hz){const dx=Math.abs(xw-rivC(z)),hw=rivW(z)/2;haze[i]=hz;
   if(dx<hw){mat[i]=5;shade[i]=clamp(.3+.7*z/900,0,1);return}
   const de=(dx-hw)*.7;
@@ -158,6 +168,8 @@ function makeTrees(){
       const T=trees[trees.length-1];T.kind='p';T.h=UNIT*2.5;T.lean=(r()-.5)*.08;T.span=x+sp<W/2+ext?sp:0}
       const P2=trees.filter(T=>T.kind==='p');P2.forEach((T,k)=>{if(P2[k+1])T.span=P2[k+1].x-T.x})}}
   // Lärchenhang: Bäume stehen auf dem Hang; v = wie weit unten am Hang (0 Kamm, 1 vorn), daraus Größe und Fußpunkt
+  else if(LV===4){let u=.97,v=.46,k=0;while(u>.3){const [x,z]=scrW(u,v);plant(x,z,k>5?1:3);const T=trees[trees.length-1];T.kind='r';T.haze*=.35;
+      T.h*=1.9+.3*r();k++;const st=(.075+.03*r())*(u-.25);u-=st;v=.32+(.46-.32)*(u-.3)/.67}}
   else if(LV===3){[[.03,.62],[.1,.2],[.17,.4],[.24,.08],[.31,.3],[.4,.14],[.47,.5],[.55,.06],[.62,.24],[.7,.1],[.78,.36],[.86,.16],[.93,.55],[.99,.25]].forEach(([fx,v])=>{
       const s=.3+.62*v,z=F/s-F,X=fx*PW,cr=HILL[Math.min(PW-1,X|0)],y=cr+v*(PH-cr)*.92;
       plant(W/2+(fx*W-W/2)/s,z,v<.22?1:3);const T=trees[trees.length-1];T.kind='l';T.sy=y/Q;T.h*=.78+.25*r()})}
@@ -194,9 +206,9 @@ function makeTrees(){
             const nt=T.detail>=3?4:T.detail>=2?3:2;for(let q=0;q<nt;q++){const tw=add(T,bp,side*(.5+rr()*.8),L*(.3+rr()*.25),th*.09,side,2);if(T.detail>=2&&rr()<.6)add(T,tw,side*.3,L*.18,th*.05,side,2)}}}
         p=id}
       T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
-    const rr=rng(1000+T.i*31),h=T.h,nT=11,sl=h*.95/nT,th0=h*.02;T.seg0=segs.length;let p=-1;
-    for(let k=0;k<nT;k++){const th=th0*(1-k/nT*.85),id=add(T,p,(rr()-.5)*(k?.06:.03),sl,th,0,0);
-      if(k>=2){const hf=(k+.5)/nT,prof=Math.pow(Math.sin(Math.PI*clamp((hf-.1)/.95,0,1)),.7),nb=rr()<.55?2:3;
+    const rr=rng(1000+T.i*31),h=T.h,nT=11,sl=h*.95/nT,th0=h*(T.kind==='r'?.021:.02),kb=T.kind==='r'?6:2,lean=T.kind==='r'?(rr()-.5)*.06:0;T.seg0=segs.length;let p=-1;
+    for(let k=0;k<nT;k++){const th=th0*(1-k/nT*.85),id=add(T,p,(k?0:lean)+(rr()-.5)*(k?.06:.03),sl,th,0,0);
+      if(k>=kb){const hf=(k+.5)/nT,prof=T.kind==='r'?.75*Math.pow(Math.sin(Math.PI*clamp((hf-.5)/.55,0,1)),.6):Math.pow(Math.sin(Math.PI*clamp((hf-.1)/.95,0,1)),.7),nb=rr()<.55?2:3;
         for(let b=0;b<nb;b++){const side=(b%2?1:-1)*(rr()<.15?-1:1),L=h*.17*prof*(.65+.5*rr()),bth=th*.32;let bp=id;
           for(let c=0;c<3;c++){bp=add(T,bp,c===0?side*(.3+rr()*.25):-side*(.05+rr()*.06),L/3,bth*(1-c*.25),side,1);
             if(T.detail>=2){const nt=1+(rr()<.5);for(let q=0;q<nt;q++){const ts=rr()<.5?1:-1,tw=add(T,bp,ts*(.3+rr()*.35),L*(.22+rr()*.15),bth*.25,ts,2);
@@ -218,7 +230,7 @@ function build(){
   // Querformat: Bildhöhe = Szenenhöhe. Hochformat: Weitwinkel, die Szene sitzt unten, darüber mehr Himmel
   const sh=Math.min(innerWidth,innerHeight);S=Math.max(2,Math.round(sh/215));
   PW=Math.ceil(innerWidth/S);PH=Math.ceil(innerHeight/S);const HsP=PW>=PH?PH:Math.min(PH*.62,PW*1.25);
-  F=ORT_F[LV];Q=HsP/215;PHOR=Math.round(PH-HsP*ORT_GF[LV]);
+  F=ORT_F[LV];Q=HsP/215;HSP=HsP;REFL=REFL_LV.includes(LV);PHOR=Math.round(PH-HsP*ORT_GF[LV]);
   W=PW/Q;H=PH/Q;HOR=PHOR/Q;HC=H-HOR;GYW=HOR+HC;RW=Math.max(150,W*.62);
   cv.width=PW;cv.height=PH;cv.style.width=PW*S+'px';cv.style.height=PH*S+'px';
   img=ctx.createImageData(PW,PH);buf=new Uint32Array(img.data.buffer);bg=new Uint32Array(PW*PH);frameN=0;
@@ -227,7 +239,7 @@ function build(){
   // Acker: Stoppeln, Schnee in den Furchen, Schneeflecken, Fahrspur
   for(let Y=PHOR;Y<PH;Y++){const y=(Y+.5)/Q,sg=(y-HOR)/HC,z=F/sg-F,fp=1/sg/Q;
     for(let X=0;X<PW;X++){const i=Y*PW+X,x=(X+.5)/Q,xw=W/2+(x-W/2)/sg,fpt=fp+Math.abs(x-W/2)/(sg*sg*HC*Q),hz=Math.pow(clamp((z-60)/1100,0,1),.6)*.75;
-      if(LV){(LV===1?weideGrund:LV===2?huetteGrund:hangGrund)(i,X,Y,xw,z,sg,hz);continue}
+      if(LV){[0,weideGrund,huetteGrund,hangGrund,spiegelGrund][LV](i,X,Y,xw,z,sg,hz);continue}
       const per=7,ph=(((xw-W/2)/per+.5)%1+1)%1,dd=Math.abs(ph-.5)*per;
       let cov=lerp(clamp((per*.17-dd)/fpt+.5,0,1),.34,sstep(per*.15,per*.4,fpt));
       cov=Math.max(cov,sstep(.5,.62,fbm(xw*.012+4,z*.01)));
@@ -264,6 +276,12 @@ function build(){
     for(let x=W/2-ext;x<W/2+ext;x+=30+fr()*40){const z=z0+(fr()-.5)*80,s=F/(F+z),sx=(W/2+(x-W/2)*s)*Q,sy=(HOR+HC*s)*Q,w=(40+fr()*40)*s*Q,hh=(110+fr()*90)*s*Q,hzT=hz0+fr()*.08,sd=fr()*99|0;
       for(let y=-Math.ceil(hh);y<=0;y++){const u=-y/hh,ww=w*Math.sqrt(Math.max(0,1-((u-.58)/.56)**2));
         for(let xx=-Math.ceil(w);xx<=w;xx++)if(Math.abs(xx)<=ww*(.82+hash(xx+sd,y)*.3))plot(sx+xx,sy+y,4,clamp(.2+hash(xx+sd,y+ri)*.35+.25*u-.15*xx/w,0,1),hzT)}}})}
+  // Spiegelwasser: runde Dunstbäume links am fernen Ufer
+  if(LV===4){const fr=rng(43);[[.03,.35,.27],[.1,.34,.21],[.17,.35,.25],[.24,.36,.19],[.3,.36,.14],[.14,.355,.13],[.36,.355,.09]].forEach(([u,v,hv])=>{
+    const sx=u*PW,sy=PH-HSP*(1-v),hh=hv*HSP,w=hh*.36,sd=fr()*99|0;
+    for(let y=-Math.ceil(hh);y<=0;y++){const uu=-y/hh,ww=w*Math.sqrt(Math.max(0,1-((uu-.6)/.5)**2));
+      for(let xx=-Math.ceil(w);xx<=w;xx++)if(Math.abs(xx)<=ww*(.78+hash(xx+sd,y)*.34))plot(sx+xx,sy+y,4,clamp(.2+hash(xx+sd,y)*.3+.3*uu-.2*xx/w,0,1),.3+fr()*.04)
+      if(uu<.4&&Math.abs(y)%1===0)plot(sx,sy+y,4,.1,.45)}})}
   // Hüttendorf: Blockhütten mit Schneedach, von hinten nach vorn ins Raster gezeichnet; ZB merkt sich ihre Tiefe
   huts=[];winList=[];chimList=[];
   if(LV===2){const sp=(x,y,z)=>{const s=F/(F+z);return[(W/2+(x-W/2)*s)*Q,(HOR+(y-HOR)*s)*Q]};
@@ -288,6 +306,7 @@ function build(){
       const cx=h.x+h.w*(fr()-.5)*.5;quad([[cx-3,rid+5,zm-8],[cx+3,rid+5,zm-8],[cx+3,rid-7,zm-8],[cx-3,rid-7,zm-8]],6,()=>.15,zm-8,hz);
       const c=sp(cx,rid-7,zm-8);chimList.push({x:c[0],y:c[1],sd:fr()});if(h.z===165)PERCH={x:cx,y:rid-8,z:zm-9}}}
   fence=[];if(LV===1){const fr=rng(9);for(let k=0;k<6;k++){const z=18+k*16,x=rivC(z)+rivW(z)/2-22-k*5;fence.push({x,z,h:UNIT*(.22+fr()*.1),lean:(fr()-.5)*.8})}}
+  else if(LV===4){const fr=rng(9);for(let k=0;k<6;k++){const [x,z]=scrW(.1+k*.045,.72-k*.035);fence.push({x:x+12,z,h:UNIT*(.2+fr()*.1),lean:(fr()-.5)*.8})}}
   else if(LV===2){} // Hüttendorf: kein Zaun, der Falke sitzt auf einem Schornstein
   else{const fr=rng(9),[xa,za,xb,zb,fh]=LV===2?[W/2-RW*1.05,6,W/2-RW*.62,120,.36]:LV===3?[W/2+RW*.75,6,W/2+RW*.15,160,.4]:[W/2-RW*.45,4,W/2+RW*.5,600,.42],L=Math.hypot(xb-xa,zb-za);
     for(let d=0;d<L;d+=22+fr()*4){const u=d/L;fence.push({x:lerp(xa,xb,u),z:lerp(za,zb,u),h:UNIT*(fh+fr()*.06),lean:(fr()-.5)*.6})}}
@@ -389,7 +408,7 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   // Atemhauch in der kalten Luft, nur im Stehen
   if(p.st==='steht'||p.st==='zeigt')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
   for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8);
-  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;p.tx=PW*((LV===1?.2:.3)+Math.random()*.14);p.f=0;p.ft=0}}
+  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;p.tx=PW*((LV===1?.2:LV===4?.06:.3)+Math.random()*(LV===4?.06:.14));p.f=0;p.ft=0}}
   else if(p.st==='kommt'){walk(6);if(p.x>=p.tx){p.st='dreht';p.f=0;p.ft=0}}
   else if(p.st==='dreht'){if(p.ft>.6){p.ft=0;if(++p.f>2){p.st='steht';p.f=0}}}
   // stehen: erst langsam aneinanderlehnen, dann in der Haltung bleiben; ab und zu zeigt er nach oben
@@ -399,7 +418,7 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   else if(p.st==='geht'){if(p.ft>.55){p.ft=0;if(++p.f>2){p.st='weiter';p.f=0;p.ft=0}}}
   else if(p.st==='weiter'){walk(6);if(p.x>PW+PH2||p.x<-PH2){if(p.next>=0)wechsle(p.next);else{p.st='aus';p.timer=1e9}}}}
 // Ortswechsel: erst gehen die beiden (bei den Kopfweiden zurück nach links, nicht übers Wasser), dann wechselt der Ort
-function paarLeave(nx){const p=paar;p.next=nx;p.dir=LV===1||p.x<PW*.5?-1:1; // zum näheren Rand, bei den Kopfweiden immer nach links
+function paarLeave(nx){const p=paar;p.next=nx;p.dir=LV===1||LV===4||p.x<PW*.5?-1:1; // zum näheren Rand, bei den Kopfweiden immer nach links
  
   if(p.st==='aus')wechsle(nx);else if(p.st==='kommt'){p.st='weiter';p.f=0;p.ft=0}else if(p.st!=='weiter'){p.st='geht';p.f=0;p.ft=0}}
 
@@ -543,7 +562,7 @@ function render(){
   const day=hour>=7.4&&hour<=16.6,a=day?(hour-7.4)/9.2:(((hour-16.6+24)%24)/14.8);
   const gx=PW*(.1+.8*a),gy=PHOR-Math.sin(Math.PI*a)*PHOR*(day?.55:.7)+2*Q,gs=p.glow,gr=PH*(day?.24:.13);
   const off=Math.floor(t*1.2*Q)%CW,cov=.42+.45*vn(t*.006,11);
-  fogA=LV===1?.12+.55*clamp(1-Math.abs(hour-8.5)/4,0,1):0;
+  fogA=LV===1?.12+.55*clamp(1-Math.abs(hour-8.5)/4,0,1):LV===4?.08+.2*clamp(1-Math.abs(hour-9)/5,0,1):0;
   const wt=mix(mix(cSh,sSh,.5),fSh,.2),wr=mix(mix(WR,tr,night*.75),glow,.12),wtp=mix(mix(WT,tr,night*.7),glow,.25);
   const lr=mix(mix(LR,tr,night*.75),glow,.15),ltp=mix(mix(LT,tr,night*.7),glow,.3),bw=mix(mix(BW,tr,night*.7),glow,.1);
   const lamp=clamp((Math.abs(hour-12)-3.8)/1.2,0,1),winC=mix(WIN,glow,.2),woodD=mix(tr,[40,30,24],.4),woodL=mix(fSh,[96,74,56],.45),glass=mix(tr,cSh,.35);
@@ -590,9 +609,9 @@ function render(){
   for(const D of drawList){
     if(D.f!==undefined){const [x0,b0,s0,f0]=fz(D.f),[x1,b1,s1,f1]=fz(D.f+1),hz=Math.pow(clamp((f0.z-40)/900,0,1),.7)*.62;
       const c=mix(mix(tr,fSh,.25),hor,hz),cp=pack(c),t0=b0-f0.h*s0*Q,t1=b1-f1.h*s1*Q,lx=f0.lean*f0.h*s0*.1*Q;
-      if(LV!==1)for(const q of [.88,.48])line(x0,lerp(b0,t0,q),x1,lerp(b1,t1,q),.8*s0*Q,c,cp);
+      if(!REFL)for(const q of [.88,.48])line(x0,lerp(b0,t0,q),x1,lerp(b1,t1,q),.8*s0*Q,c,cp);
       line(x0,b0,x0+lx,t0,Math.max(.5,2.4*s0*Q),c,cp);
-      if(LV===1){const n=Math.ceil(b0-t0)+1,rc=mix(c,wt,.4),r=Math.max(1,Math.round(2.4*s0*Q));for(let k=0;k<=n;k++)for(let q=0;q<r;q++){const X=(x0-lx*k/n+q-(r>>1))|0,Y=(b0+(b0-t0)*k/n)|0;
+      if(REFL){const n=Math.ceil(b0-t0)+1,rc=mix(c,wt,.4),r=Math.max(1,Math.round(2.4*s0*Q));for(let k=0;k<=n;k++)for(let q=0;q<r;q++){const X=(x0-lx*k/n+q-(r>>1))|0,Y=(b0+(b0-t0)*k/n)|0;
         if(X>=0&&Y>=0&&X<PW&&Y<PH&&mat[Y*PW+X]===5)blend(X,Y,rc,.55)}}
       if(s0>.2)blend(x0+lx,t0-1,mix(sLi,hor,hz),.8);
       if(D.f===fence.length-2)line(x1,b1,x1,t1,Math.max(.5,2.4*s1*Q),c,cp);continue}
@@ -606,7 +625,7 @@ function render(){
           for(let yy=0;yy<r;yy++)for(let xx=0;xx<r;xx++){const X=px+xx,Y=py+yy;if(X>=0&&Y>=0&&X<PW&&Y<PH&&ZB[Y*PW+X]>tz)buf[Y*PW+X]=sp}}}
       else{const al=clamp(w*1.6+(T.kind?.3:.14),.14,1);for(let k=0;k<=n;k++){const bx=lerp(x0,x1,k/n),by=lerp(y0,y1,k/n);if(ZB[(by|0)*PW+(bx|0)]>tz)blend(bx,by,sc,al)}}}
     // Spiegelbild im Fluss: das Skelett an der Standlinie gekippt, nur auf Wasserpixeln
-    if(LV===1){const by=T.sy*Q*2;for(let i=T.seg0;i<T.seg1;i++){const x0=SX0[i]*Q,y0=by-SY0[i]*Q,x1=SX1[i]*Q,y1=by-SY1[i]*Q,w=STH[i]*T.s*Q,d=SD[i],
+    if(REFL){const by=T.sy*Q*2;for(let i=T.seg0;i<T.seg1;i++){const x0=SX0[i]*Q,y0=by-SY0[i]*Q,x1=SX1[i]*Q,y1=by-SY1[i]*Q,w=STH[i]*T.s*Q,d=SD[i],
         c=mix(!T.kind||!d?tc:d>=2?rc2:rc1,wt,.35),r=Math.max(1,Math.round(w)),al=w>=1.15?.6:clamp(w*1.2+.2,.2,.55),n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))+1;
       for(let k=0;k<=n;k++){const px=(lerp(x0,x1,k/n)|0)-(r>>1),py=lerp(y0,y1,k/n)|0;
         for(let xx=0;xx<r;xx++){const X=px+xx;if(X>=0&&py>=0&&X<PW&&py<PH&&mat[py*PW+X]===5)blend(X,py,c,al)}}}}
@@ -615,13 +634,13 @@ function render(){
   // Kaminrauch, abends und morgens stärker
   for(const c of chimList){const sm=.25+.75*lamp;for(let k=0;k<16;k++){const a=(t*.12+k/16+c.sd)%1,x=c.x+a*16*Q+Math.sin(a*6+k)*1.5*Q,y=c.y-a*30*Q,r=(.6+a*3)*Q;
     for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++)if(xx*xx+yy*yy<=r*r)blend(x+xx,y+yy,mix(hor,[205,203,206],.35),.09*(1-a)*sm)}}
-  const amt=clamp(vn(t*.012,3)*1.9-.6,0,1),wind=Math.sin(t*.07)*.25,snc=mix(sLi,[255,255,255],.4);
+  const amt=LV<4?clamp(vn(t*.012,3)*1.9-.6,0,1):LV===5?.75+.25*vn(t*.02,3):0,wind=Math.sin(t*.07)*.25,snc=mix(sLi,[255,255,255],.4);
   for(let k=0;k<snow.length;k++){const f=snow[k];f.y+=(.12+.3*f.z)*Q;f.x+=(wind*f.z+Math.sin(f.p+t*.9)*.08)*Q;
     if(f.y>PH){f.y=-2;f.x=Math.random()*PW}if(f.x<0)f.x+=PW;if(f.x>=PW)f.x-=PW;if(k<snow.length*amt)blend(f.x,f.y,snc,.3+.45*f.z)}
   const bcs=[0,.25,.5,.75,1].map(k=>mix(bird,hor,k*.55));let near=0,nx=0,fsx=0,fl=0;
   for(let i=0;i<N;i++){if(ST[i]>=2)continue;const i3=i*3,z=P[i3+2],s=F/(F+z),sx=(W/2+(P[i3]-W/2)*s)*Q,sy=(HOR+(P[i3+1]-HOR)*s)*Q,sq=s*Q;
     if(ZB[(sy|0)*PW+(sx|0)]<z)continue;fsx+=sx;fl++;if(s>.42){const w=s-.42;near+=w;nx+=w*(sx/PW*2-1)}const c=bcs[Math.min(4,(z/175)|0)],al=.26+.5*Math.min(1,sq*sq*.6),u=(fl=>fl?1:0)(((t*9+i*.37)%2)<1);blend(sx,sy,c,al);
-    if(LV===1){const ry=(HOR+(2*GYW-P[i3+1]-HOR)*s)*Q|0,rx=sx|0;if(ry>=0&&ry<PH&&rx>=0&&rx<PW&&mat[ry*PW+rx]===5)blend(rx,ry,c,al*.5)}
+    if(REFL){const ry=(HOR+(2*GYW-P[i3+1]-HOR)*s)*Q|0,rx=sx|0;if(ry>=0&&ry<PH&&rx>=0&&rx<PW&&mat[ry*PW+rx]===5)blend(rx,ry,c,al*.5)}
     if(sq>.5){blend(sx+1,sy,c,al*.9);if(sq>.85){blend(sx-1,sy-u,c,al*.8);blend(sx+2,sy-u,c,al*.8);if(sq>1.25){blend(sx,sy+1,c,al*.7);blend(sx+1,sy+1,c,al*.7);blend(sx-2,sy-2*u,c,al*.6);blend(sx+3,sy-2*u,c,al*.6)}}}}
   nearAmt+=(clamp(near/(250*N/8000),0,1)-nearAmt)*.1;nearPan+=((near>.5?nx/near:0)-nearPan)*.1;
   let [fx,fy,fsc]=proj(falcon.x,falcon.y,falcon.z);fx*=Q;fy*=Q;const flp=Math.sin(t*(dive>0?22:9))>0,fc=mix(bird,[0,0,0],.5);
