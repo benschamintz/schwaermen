@@ -496,7 +496,16 @@ function paarScale(){const s=F/(F+PZ);PH2=Math.max(8,Math.round(UNIT*PMAN*s*Q));
 const PROW={kommt:0,dreht:1,steht:2,zeigt:3,geht:1,weiter:4};
 const paar={st:'aus',dir:1,timer:3,x:0,f:0,ft:0,tx:0,hold:0,ph:0,prints:[],puffs:[],next:-1};
 function paarReset(){Object.assign(paar,{st:'aus',dir:1,timer:2+Math.random()*3,f:0,ft:0,prints:[],puffs:[],next:-1})}
-function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
+const ZENTRAL_LV=[6];
+function paarZentral(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
+  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.d=.72;p.f=0;p.ft=0;p.ph=0}return}
+  if(p.st==='kommt'){p.d+=dt*.07;p.ph+=dt*Math.PI*2*1.5;if(p.d>=1){p.d=1;p.st='steht';p.f=0;p.ft=0}return}
+  if(p.st==='steht'){if(p.ft>(p.f<5?1.3:2.4)){p.ft=0;p.f=p.f<7?p.f+1:5}if(p.f>=5&&Math.random()<dt/28){p.st='zeigt';p.f=0;p.ft=0;p.hold=2+Math.random()*3}}
+  else if(p.st==='zeigt'){if(p.f<2){if(p.ft>.5){p.ft=0;p.f++}}else if(p.f===2){p.hold-=dt;if(p.hold<=0){p.f=3;p.ft=0}}else if(p.ft>.6){p.st='steht';p.f=7;p.ft=0}}
+  else if(p.st==='weiter'){p.d+=dt*.05;p.ph+=dt*Math.PI*2*1.5;if(p.d>=p.dEnd){if(p.next>=0)wechsle(p.next);else{p.st='aus';p.timer=1e9}}}
+  if(p.st==='steht'||p.st==='zeigt')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
+  for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8)}
+function paarStep(){if(ZENTRAL_LV.includes(LV))return paarZentral();const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   const walk=n=>{p.x+=p.dir*dt*PH2*(p.next>=0?.36:.27);const ph0=p.ph;p.ph+=dt*Math.PI*2*1.5;if(p.ft>.11){p.ft=0;p.f=(p.f+1)%n}
     // bei jedem Schritt zwei Fußabdrücke
     if(Math.floor(ph0/Math.PI)!==Math.floor(p.ph/Math.PI)){const g=PH2*.3,o=(Math.floor(p.ph/Math.PI)&1)?1:-1;
@@ -514,7 +523,7 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   else if(p.st==='geht'){if(p.ft>.55){p.ft=0;if(++p.f>2){p.st='weiter';p.f=0;p.ft=0}}}
   else if(p.st==='weiter'){walk(6);if(p.x>PW+PH2||p.x<-PH2){if(p.next>=0)wechsle(p.next);else{p.st='aus';p.timer=1e9}}}}
 // Ortswechsel: erst gehen die beiden (bei den Kopfweiden zurück nach links, nicht übers Wasser), dann wechselt der Ort
-function paarLeave(nx){const p=paar;p.next=nx;p.dir=LV===1||LV===4?-1:LV===5?1:p.x<PW*.5?-1:1; // zum näheren Rand, bei den Kopfweiden immer nach links
+function paarLeave(nx){const p=paar;p.next=nx;if(ZENTRAL_LV.includes(LV)){if(p.st==='aus')wechsle(nx);else{p.st='weiter';p.f=0;p.ft=0}return}p.dir=LV===1||LV===4?-1:LV===5?1:p.x<PW*.5?-1:1; // zum näheren Rand, bei den Kopfweiden immer nach links
  
   if(p.st==='aus')wechsle(nx);else if(p.st==='kommt'){p.st='weiter';p.f=0;p.ft=0}else if(p.st!=='weiter'){p.st='geht';p.f=0;p.ft=0}}
 
@@ -747,7 +756,17 @@ function render(){
   spr.forEach((r,yy)=>[...r].forEach((ch,xx)=>{if(ch==='X')for(let a2=0;a2<sc;a2++)for(let b2=0;b2<sc;b2++)
     blend(fx+((dir?4-xx:xx)-2)*sc+a2,fy+(yy-1)*sc+b2,fc,.95)}));
   // das Paar zuletzt: es steht ganz vorn und verdeckt alles dahinter, auch den Falken
-  if(paar.st!=='aus'){const pa=paar,fr=PF[PROW[pa.st]],fi=pa.st==='geht'?2-Math.min(pa.f,2):Math.min(pa.f,fr.length-1),g=fr[fi],H=PH2,fy0=Math.round((HOR+HC*F/(F+PZ))*Q),
+  if(paar.st!=='aus'&&ZENTRAL_LV.includes(LV)){const pa=paar,walking=pa.st==='kommt'||pa.st==='weiter',src=PSRC[pa.st==='zeigt'?3:2][walking?0:Math.min(pa.f,PSRC[pa.st==='zeigt'?3:2].length-1)];
+      const span=PH-PHOR,Hf1=span*.62,foot1=PH+Hf1*.3,d=pa.d,Hf=Hf1/d,k=46/Hf,vpx=PW*.6,x1=PW*.6,cx=vpx+(x1-vpx)/d,fy=PHOR+(foot1-PHOR)/d;
+      if(pa.dEnd===undefined||pa.st!=='weiter')pa.dEnd=(foot1-PHOR)/(span-1);
+      const bob=walking?Math.round(Math.abs(Math.sin(pa.ph))*Hf*.012):0,sw=walking?Math.sin(pa.ph)*Hf*.006:0,sw0=src[0].length,w=Math.round(sw0/k),Y0=Math.round(fy-Hf)-bob,X0=Math.round(cx-w/2+sw);
+      const amb=clamp((sLi[0]+sLi[1]+sLi[2])/3/215,.28,1.05),lp=PRGB.map(c=>mix(mix([c[0]*amb,c[1]*amb,c[2]*amb],glow,.1*gs),hor,.06)),L0='abcdefghijklmn',lit=(day?1:.3)*Math.min(1,gs*1.15),rimC=mix(glow,[255,246,230],.35),lx=gx<cx?-1:1;
+      const at=(x,y)=>{if(x<0||y<0||x>=w||y>=Hf)return '.';return src[Math.min(45,Math.floor((y+.5)*k))][Math.min(sw0-1,Math.floor((x+.5)*k))]};
+      for(let y=0;y<Hf;y++){const Y=Y0+y;if(Y<0||Y>=PH)continue;for(let x=0;x<w;x++){const ch=at(x,y);if(ch==='.')continue;let col=lp[L0.indexOf(ch)];
+        if(at(x+lx,y)==='.')col=mix(col,rimC,Math.min(.3,lit*.18));if(at(x,y-1)==='.')col=mix(col,mix(hor,sLi,.5),.08);blend(X0+x,Y,col,.98)}}
+      for(const q of pa.puffs){const a=1-q.a/1.8,X=X0+w*(q.k?.7:.3)+q.dx*q.a*3*Hf/46,Y=Y0+Hf*.06-q.a*2.4*Hf/46,c=mix(hor,[250,250,250],.55),r=Math.max(1,Math.round(Hf/46));
+        for(let a2=0;a2<r;a2++)for(let b2=0;b2<r;b2++)blend(X+a2,Y+b2,c,.32*a)}}
+  else if(paar.st!=='aus'){const pa=paar,fr=PF[PROW[pa.st]],fi=pa.st==='geht'?2-Math.min(pa.f,2):Math.min(pa.f,fr.length-1),g=fr[fi],H=PH2,fy0=Math.round((HOR+HC*F/(F+PZ))*Q),
       w=g[0].length,hh=g.length,X0=Math.round(pa.x-w/2),Y0=fy0-hh,low=day?clamp(1-(PHOR-gy)/(PHOR*.5),0,1):.3,lit=(day?1:.3)*Math.min(1,gs*1.15);
     // Farben der Vorlage, ans Licht der Szene angepasst: Helligkeit aus dem Schneelicht, ein Hauch Himmelsfarbe
     const amb=clamp((sLi[0]+sLi[1]+sLi[2])/3/215,.28,1.05),lp=PRGB.map(c=>mix(mix([c[0]*amb,c[1]*amb,c[2]*amb],glow,.1*gs),hor,.06)),L0='abcdefghijklmn';
