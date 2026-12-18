@@ -102,7 +102,7 @@ function palette(h){let i=0;while(KEYS[i+1].h<=h)i++;const a=KEYS[i],b=KEYS[i+1]
 let F=220;
 // Je Ort eigener Horizont (Anteil des Bodens an der Bildhöhe) und eigene Brennweite F (kleiner = mehr Tiefe).
 // Größen in festen Welteinheiten: UNIT = Augenhöhe auf dem Pappelfeld (≈2,6 m), damit Bäume und Menschen gleich groß bleiben.
-const ORT_GF=[.3,.48,.5,.3,.7,.72],ORT_F=[220,160,165,220,160,150],UNIT=64.5;
+const ORT_GF=[.3,.48,.5,.3,.7,.72,.59],ORT_F=[220,160,165,220,160,150,170],UNIT=64.5;
 let fence,drawList,W,H,HOR,HC,GYW,RW,S,img,buf,mat,shade,haze,DTH,CT,CLT,CW,stars,snow,N,trees,falcon,cyc;
 let SP,SR,SL,STH,SSIDE,SD,STREE,ANG,BEND,BV,LOAD,SX0,SY0,SX1,SY1,SWP;
 let PERCH={x:0,y:0,z:0},HSP=0,HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
@@ -113,10 +113,11 @@ const proj=(x,y,z)=>{const s=F/(F+z);return[W/2+(x-W/2)*s,HOR+(y-HOR)*s,s]};
 const unproj=(sx,sy,z)=>{const s=F/(F+z);return[W/2+(sx-W/2)/s,HOR+(sy-HOR)/s]};
 
 // Orte: 0 = Pappelfeld, 1 = Kopfweiden am Fluss
-const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser','Schneefluss'],
-  POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000],[1000,5000],[500,3000]], // Zahl der Stare je Ort: von–bis
+const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser','Schneefluss','Gertenweg'],
+  POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000],[1000,5000],[500,3000],[300,2000]], // Zahl der Stare je Ort: von–bis
  WR=hx('#8e4a3c'),WT=hx('#b8704e');
-const MATX=[[10,hx('#8a5f5c'),hx('#cfa196')],[11,hx('#222b26'),hx('#56665a')]],xT=[];
+const MATX=[[10,hx('#8a5f5c'),hx('#cfa196')],[11,hx('#222b26'),hx('#56665a')],[12,hx('#4f3532'),hx('#a2786c')]],xT=[];
+const OR=hx('#e0601c'),ORT=hx('#ff8c3c');
 const LR=hx('#9c5e2e'),LT=hx('#c08548'),BW=hx('#dcd8d0'),WIN=hx('#f2b35a'),RIDGE=hx('#3f5c7a'),MEAD=hx('#b8b23a'),MEADS=hx('#7f8030');
 let ZB,huts=[],winList=[],chimList=[];
 const REFL_LV=[1,4,5];let REFL=false;
@@ -151,6 +152,18 @@ function schneeflussGrund(i,X,Y,xw,z,sg,hz){const u=X/PW,v=1-(PH-Y)/HSP,e=(vn(X/
   if(u>.6&&v>.3){const g=fbm(xw*.02+5,v*14),band=Math.sin(v*95+fbm(xw*.008,z*.01)*9);
     if(g>.47&&band>.45&&v<.92){mat[i]=10;shade[i]=clamp(.35+.5*vn(X*.9,Y*.3)+.2*(g-.5),0,1);return}}
   mat[i]=1;shade[i]=clamp(.62+.3*(fbm(xw*.04,z*.05)-.5)+.1*(vn(X*.5,Y*.5)-.5)+(u>.6?.08*(u-.6):0),0,1)}
+// Gertenweg: Feldweg mit Fluchtpunkt, links eine dunkle Scheune im Gegenlicht, rechts Heideland mit Schneeresten
+const GW_B=[[-.01,.21],[.15,.14],[.39,.31],[.44,.33],[.5,.4],[.59,.435],[.4,1.01],[-.01,1.01]];
+function gertenGrund(i,X,Y,xw,z,sg,hz){const u=X/PW,v=1-(PH-Y)/HSP,e=(vn(X/Q*.1,Y/Q*.1)-.5)*.02;haze[i]=hz;
+  const t=(v-.41)/(1-.41),pl=.6+(.38-.6)*t+e,pr=.605+(.93-.605)*t+e,cl=.6+(.5-.6)*t+e*.6,cr=.602+(.7-.602)*t+e*.6;
+  if(u>pl&&u<pr){if(u>cl&&u<cr&&t>.08){mat[i]=4;shade[i]=clamp(.1+.4*vn(X*.6,Y*.25),0,1);return}
+    const sn=fbm(xw*.05,z*.04)+.25*(vn(X*.7,Y*.4)-.5);
+    if(sn>.38){mat[i]=1;shade[i]=clamp(.45+.6*(sn-.38)+.1*(vn(X,Y)-.5),0,1)}else{mat[i]=12;shade[i]=clamp(.15+.4*vn(X*.8,Y*.4),0,1)}return}
+  if(u<=pl){mat[i]=12;shade[i]=clamp(.05+.25*vn(X*.5,Y*.3),0,1);return}
+  const sn=fbm(xw*.03+4,z*.05),bu=fbm(xw*.02+9,z*.03);
+  if(bu>.62&&t<.5){mat[i]=4;shade[i]=clamp(.1+.3*vn(X,Y),0,1)}
+  else if(sn>.6){mat[i]=1;shade[i]=clamp(.4+.8*(sn-.6)-.1*t,0,1)}
+  else{mat[i]=12;shade[i]=clamp(.3+.45*fbm(xw*.04,z*.06)+.15*(vn(X*.9,Y*.3)-.5)-.2*t,0,1)}}
 function weideGrund(i,X,Y,xw,z,sg,hz){const dx=Math.abs(xw-rivC(z)),hw=rivW(z)/2;haze[i]=hz;
   if(dx<hw){mat[i]=5;shade[i]=clamp(.3+.7*z/900,0,1);return}
   const de=(dx-hw)*.7;
@@ -184,6 +197,9 @@ function makeTrees(){
   else if(LV===5){[[.76,.79,.27],[.82,.875,.18],[.69,.985,.27],[.955,.82,.16],[.995,.78,.23],[.76,.37,.04],[.84,.39,.045],[.975,.44,.05],[.9,.5,.07]].forEach(([u,v,hv],k)=>{
       const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,v<.6?1:3);const T=trees[trees.length-1];T.kind='f';T.h=hv*HSP/Q/s;T.haze*=.5});
     [[.09,.45,.1],[.17,.455,.09],[.04,.42,.06],[.12,.44,.07]].forEach(([u,v,hv])=>{const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,3);const T=trees[trees.length-1];T.h=hv*HSP/Q/s})}
+  else if(LV===6){[[.02,.99,.95],[.06,.995,.9],[.09,.99,.8],[.13,.995,.72],[.17,.99,.82],[.22,.995,.6],[.28,.99,.5],[.35,.995,.3],[.38,.99,.22],[.7,.995,.25],[.9,.97,.55],[.95,.9,.45],[.99,.95,.6]].forEach(([u,v,hv])=>{
+      const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,3);const T=trees[trees.length-1];T.kind='o';T.h=hv*HSP/Q/s;T.haze=0});
+    [[.7,.47,.06],[.76,.46,.07],[.83,.475,.05],[.88,.46,.065],[.66,.455,.05]].forEach(([u,v,hv])=>{const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,1);trees[trees.length-1].h=hv*HSP/Q/s})}
   else if(LV===3){[[.03,.62],[.1,.2],[.17,.4],[.24,.08],[.31,.3],[.4,.14],[.47,.5],[.55,.06],[.62,.24],[.7,.1],[.78,.36],[.86,.16],[.93,.55],[.99,.25]].forEach(([fx,v])=>{
       const s=.3+.62*v,z=F/s-F,X=fx*PW,cr=HILL[Math.min(PW-1,X|0)],y=cr+v*(PH-cr)*.92;
       plant(W/2+(fx*W-W/2)/s,z,v<.22?1:3);const T=trees[trees.length-1];T.kind='l';T.sy=y/Q;T.h*=.78+.25*r()})}
@@ -217,6 +233,12 @@ function makeTrees(){
           for(const side of [-1,1])for(let q=0;q<2;q++){const a=side*(1.05+q*.22+rr()*.2);let bp=add(T,id,a,L*(.55-q*.1),th*.75,side,1);
             bp=add(T,bp,side*(.25+rr()*.2),L*(.45-q*.08),th*.5,side,2);add(T,bp,side*.5,L*.2,th*.35,side,2)}}
         p=id}
+      T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
+    if(T.kind==='o'){const rr=rng(1300+T.i*11),h=T.h;T.seg0=segs.length;const nr=T.detail>=2?4:3;
+      // wenige lange Gerten aus einem Fuß; nach oben teilen sie sich in feine, fächernde Zweige
+      const twig=(p,a,L,th,d,side)=>{const q=add(T,p,a,L,th,side,Math.min(2,d));if(L>h*.06&&d<5){const n=rr()<.65?2:3;for(let k=0;k<n;k++)twig(q,(k-(n-1)/2)*(.28+rr()*.2)+(rr()-.5)*.1,L*(.6+.2*rr()),th*.7,d+1,k<n/2?-1:1)}};
+      for(let b=0;b<nr;b++){const a0=(b-(nr-1)/2)*.12+(rr()-.5)*.15,L=h*(.6+.4*rr());let p=add(T,-1,a0,L*.25,h*.008,0,0);
+        p=add(T,p,(rr()-.5)*.08,L*.22,h*.006,a0<0?-1:1,1);twig(p,(rr()-.5)*.15,L*.2,h*.004,1,a0<0?-1:1)}
       T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
     // Lärche: hoher Stamm, waagrechte, nach außen hängende Äste, nach oben kürzer
     if(T.kind==='l'){const rr=rng(700+T.i*13),h=T.h,nT=15,sl=h/nT,th0=h*.011;T.seg0=segs.length;let p=-1;
@@ -261,7 +283,7 @@ function build(){
   // Acker: Stoppeln, Schnee in den Furchen, Schneeflecken, Fahrspur
   for(let Y=PHOR;Y<PH;Y++){const y=(Y+.5)/Q,sg=(y-HOR)/HC,z=F/sg-F,fp=1/sg/Q;
     for(let X=0;X<PW;X++){const i=Y*PW+X,x=(X+.5)/Q,xw=W/2+(x-W/2)/sg,fpt=fp+Math.abs(x-W/2)/(sg*sg*HC*Q),hz=Math.pow(clamp((z-60)/1100,0,1),.6)*.75;
-      if(LV){[0,weideGrund,huetteGrund,hangGrund,spiegelGrund,schneeflussGrund][LV](i,X,Y,xw,z,sg,hz);continue}
+      if(LV){[0,weideGrund,huetteGrund,hangGrund,spiegelGrund,schneeflussGrund,gertenGrund][LV](i,X,Y,xw,z,sg,hz);continue}
       const per=7,ph=(((xw-W/2)/per+.5)%1+1)%1,dd=Math.abs(ph-.5)*per;
       let cov=lerp(clamp((per*.17-dd)/fpt+.5,0,1),.34,sstep(per*.15,per*.4,fpt));
       cov=Math.max(cov,sstep(.5,.62,fbm(xw*.012+4,z*.01)));
@@ -278,6 +300,12 @@ function build(){
       // Nadelwald in der Mitte: dicht stehende Spitzen
       if(u>.34&&u<.69){const k=Math.floor(X/(1.6*Q)),tip=(.04+.05*hash(k,7)*(u>.38&&u<.62?1:.55))*HSP*Math.min(1,(u-.34)/.04),ph=(X/(1.6*Q))%1,hh=tip*(1-Math.abs(ph-.5)*1.4);
         const bot=PHOR+(.02+.025*vn(X/Q*.15,9))*HSP;for(let Y=Math.floor(PHOR-hh);Y<bot;Y++)plot(X,Y,8,clamp(.02+.12*hash(X,Y)+.1*(Y<PHOR-hh*.5?1:0),0,1),.08)}}}
+  else if(LV===6){for(let X=0;X<PW;X++){const u=X/PW,x=X/Q,h=Math.max(0,(.03+.07*clamp((u-.45)/.4,0,1)+.012*Math.sin(u*9)+.015*(vn(x*.04,2)-.5))*HSP);
+      for(let Y=Math.floor(PHOR-h);Y<PHOR;Y++){const uu=(PHOR-Y)/h;plot(X,Y,12,clamp(.35+.3*vn(X*.25,Y*.8)+.25*uu,0,1),.35-.1*uu)}}
+    for(let Y=0;Y<PH;Y++)for(let X=0;X<PW;X++){const u=X/PW,v=1-(PH-Y)/HSP,e=(vn(X/Q*.15,Y/Q*.15)-.5)*.012;
+      if(inPoly(u+e,v+e,GW_B)){const i=Y*PW+X;mat[i]=6;shade[i]=clamp(.02+.1*vn(X*.3,Y*.3)+(v<.4?.04:0),0,1);haze[i]=.05;ZB[i]=v<.5?150:1e9}}
+    const fr=rng(71);for(let k=0;k<5;k++){const cx=(.42+fr()*.07)*PW,cy=PH-HSP*(1-(.33+fr()*.05)),rx=(.03+fr()*.025)*PW,ry=(.05+fr()*.03)*HSP;
+      for(let y=-ry;y<=ry*.4;y++)for(let x=-rx;x<=rx;x++){if((x/rx)**2+(y/ry)**2<.7+.4*vn((cx+x)*.3,(cy+y)*.3))plot(cx+x,cy+y,4,.1+.2*hash(x|0,y|0),.1)}}}
   else if(LV===3){for(let X=0;X<PW;X++){const x=X/Q,h=Math.floor((10+26*fbm(x*.008+2,1.3)+6*vn(x*.05,4))*Q);
     for(let Y=PHOR-h;Y<PHOR;Y++){const u=(PHOR-Y)/h;plot(X,Y,8,clamp(.35+.35*vn(X*.15,Y*.4)+.3*(fbm(x*.02,Y*.05/Q)-.5)+.25*u,0,1),.45-.15*u)}}}
   else for(let X=0;X<PW;X++){const h=Math.floor((1+(vn(X/Q*.06,7)*.65+vn(X/Q*.25,9)*.35)*5)*Q);for(let Y=PHOR-h;Y<PHOR;Y++)plot(X,Y,4,.3+hash(X,Y)*.3,.7)}
@@ -285,7 +313,7 @@ function build(){
   if(LV!==5){const fr=rng(23);for(let g=0;g<14;g++){const cx=fr()*PW,n=3+((fr()*10)|0),sp=(2+fr()*3)*Q,hz=.62+fr()*.18;
     for(let k=0;k<n;k++){const x0=cx+(k-n/2)*sp+(fr()-.5)*sp*.6,h=(10+fr()*16)*Q*(fr()<.7?1:.6),w=(.9+fr()*1.3)*Q,round=fr()<.35;
       for(let y=0;y<h;y++){const u=y/h;let ww=round?(u>.2?w*2.1*Math.sqrt(Math.max(0,1-((u-.62)/.42)**2)):0):w*Math.pow(Math.sin(Math.PI*Math.min(1,u*.92+.06)),.6);
-        if(u<.25)ww=Math.max(ww,.4*Q);for(let x=-ww;x<=ww;x+=1)if(hash((x0+x)|0,y+g*97)>.22)plot(x0+x,PHOR-1-y,4,.45,hz)}}}}
+        if(u<.25)ww=Math.max(ww,.4*Q);for(let x=-ww;x<=ww;x+=1)if(hash((x0+x)|0,y+g*97)>.22&&mat[((PHOR-1-y)|0)*PW+((x0+x)|0)]!==6)plot(x0+x,PHOR-1-y,4,.45,hz)}}}}
   // Lärchenhang: Wiesenhang, der nach links ansteigt; rechts schaut der blaue Hügelzug darüber
   HILL=new Float32Array(PW);if(LV===3){const HsP=PW>=PH?PH:Math.min(PH*.62,PW*1.25);
     for(let X=0;X<PW;X++){const u=X/PW;HILL[X]=PHOR-HsP*(.21-.15*u+.03*Math.sin(u*5+1))+(vn(X/Q*.07,21)-.5)*3*Q}
@@ -337,6 +365,7 @@ function build(){
   fence=[];if(LV===1){const fr=rng(9);for(let k=0;k<6;k++){const z=18+k*16,x=rivC(z)+rivW(z)/2-22-k*5;fence.push({x,z,h:UNIT*(.22+fr()*.1),lean:(fr()-.5)*.8})}}
   else if(LV===4){const fr=rng(9);for(let k=0;k<6;k++){const [x,z]=scrW(.1+k*.045,.72-k*.035);fence.push({x:x+12,z,h:UNIT*(.2+fr()*.1),lean:(fr()-.5)*.8})}}
   else if(LV===5){const fr=rng(19);for(let k=0;k<5;k++){const [x,z]=scrW(.37+k*.03,.66-k*.022);fence.push({x,z,h:UNIT*(.22+fr()*.1),lean:(fr()-.5)*.8})}}
+  else if(LV===6){const fr=rng(29);for(let k=0;k<9;k++){const t=1-k*.11,[x,z]=scrW(.605+(.98-.605)*t,.41+(1-.41)*t*.97);fence.push({x:x+20,z,h:UNIT*(.28+fr()*.06),lean:(fr()-.5)*.5})}}
   else if(LV===2){} // Hüttendorf: kein Zaun, der Falke sitzt auf einem Schornstein
   else{const fr=rng(9),[xa,za,xb,zb,fh]=LV===2?[W/2-RW*1.05,6,W/2-RW*.62,120,.36]:LV===3?[W/2+RW*.75,6,W/2+RW*.15,160,.4]:[W/2-RW*.45,4,W/2+RW*.5,600,.42],L=Math.hypot(xb-xa,zb-za);
     for(let d=0;d<L;d+=22+fr()*4){const u=d/L;fence.push({x:lerp(xa,xb,u),z:lerp(za,zb,u),h:UNIT*(fh+fr()*.06),lean:(fr()-.5)*.6})}}
@@ -438,7 +467,7 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   // Atemhauch in der kalten Luft, nur im Stehen
   if(p.st==='steht'||p.st==='zeigt')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
   for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8);
-  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;if(LV===5){p.dir=-1;p.x=PW+PH2}p.from=p.dir;p.tx=PW*((LV===1?.2:LV===4?.08:LV===5?.72:.3)+Math.random()*(LV===4?.05:LV===5?.1:.14));p.f=0;p.ft=0}}
+  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;if(LV===5){p.dir=-1;p.x=PW+PH2}p.from=p.dir;p.tx=PW*((LV===1?.2:LV===4?.08:LV===5?.72:LV===6?.48:.3)+Math.random()*(LV===4?.05:LV===5?.1:.14));p.f=0;p.ft=0}}
   else if(p.st==='kommt'){walk(6);if(p.dir>0?p.x>=p.tx:p.x<=p.tx){p.st='dreht';p.f=0;p.ft=0}}
   else if(p.st==='dreht'){if(p.ft>.6){p.ft=0;if(++p.f>2){p.st='steht';p.f=0}}}
   // stehen: erst langsam aneinanderlehnen, dann in der Haltung bleiben; ab und zu zeigt er nach oben
@@ -593,7 +622,7 @@ function render(){
   const gx=PW*(.1+.8*a),gy=PHOR-Math.sin(Math.PI*a)*PHOR*(day?.55:.7)+2*Q,gs=p.glow,gr=PH*(day?.24:.13);
   const off=Math.floor(t*1.2*Q)%CW,cov=.42+.45*vn(t*.006,11);
   fogA=LV===1?.12+.55*clamp(1-Math.abs(hour-8.5)/4,0,1):LV===4?.08+.2*clamp(1-Math.abs(hour-9)/5,0,1):0;
-  const wt=mix(mix(cSh,sSh,.5),fSh,.2),wr=mix(mix(WR,tr,night*.75),glow,.12),wtp=mix(mix(WT,tr,night*.7),glow,.25);
+  const orc=mix(mix(OR,tr,night*.75),glow,.1),ort=mix(mix(ORT,tr,night*.7),glow,.2),wt=mix(mix(cSh,sSh,.5),fSh,.2),wr=mix(mix(WR,tr,night*.75),glow,.12),wtp=mix(mix(WT,tr,night*.7),glow,.25);
   const lr=mix(mix(LR,tr,night*.75),glow,.15),ltp=mix(mix(LT,tr,night*.7),glow,.3),bw=mix(mix(BW,tr,night*.7),glow,.1);
   const lamp=clamp((Math.abs(hour-12)-3.8)/1.2,0,1),winC=mix(WIN,glow,.2),woodD=mix(tr,[40,30,24],.4),woodL=mix(fSh,[96,74,56],.45),glass=mix(tr,cSh,.35);
   for(let i=0;i<6;i++)for(let j=0;j<4;j++){const ml=mix(mix(fSh,MEADS,.55*(1-night)),mix(fLi,MEAD,.6*(1-night)),i/5),wd=mix(woodD,woodL,i/5),rg=mix(mix(RIDGE,cSh,.3+night*.5),mix(hor,sLi,.3),i/5*.45);
@@ -648,8 +677,8 @@ function render(){
       if(s0>.2)blend(x0+lx,t0-1,mix(sLi,hor,hz),.8);
       if(D.f===fence.length-2)line(x1,b1,x1,t1,Math.max(.5,2.4*s1*Q),c,cp);continue}
     const T=D.T,th=hzf(T.haze),tc=mix(tr,hor,th),tcp=pack(tc),bc=mix(bird,hor,th*.8);
-    const K=T.kind,rod=K==='w'||K==='l',rc1=K==='w'?mix(wr,hor,th*.7):K==='l'?mix(lr,hor,th*.7):tc,rc2=K==='w'?mix(wtp,hor,th*.7):K==='l'?mix(ltp,hor,th*.7):tc,rp1=pack(rc1),
-      trc=K==='b'?mix(bw,hor,th):tc,trp=pack(trc),tz=T.z;
+    const K=T.kind,rod=K==='w'||K==='l'||K==='o',rc1=K==='w'?mix(wr,hor,th*.7):K==='l'?mix(lr,hor,th*.7):K==='o'?mix(orc,hor,th*.6):tc,rc2=K==='w'?mix(wtp,hor,th*.7):K==='l'?mix(ltp,hor,th*.7):K==='o'?mix(ort,hor,th*.6):tc,rp1=pack(rc1),
+      trc=K==='b'?mix(bw,hor,th):K==='o'?mix(orc,hor,th*.6):tc,trp=pack(trc),tz=T.z;
     const fc2=K==='f'?mix(mix(tr,[64,80,68],.55*(1-night)),hor,th):null,fcp=fc2&&pack(fc2);
     for(let i=T.seg0;i<T.seg1;i++){const x0=SX0[i]*Q,y0=SY0[i]*Q,x1=SX1[i]*Q,y1=SY1[i]*Q,w=STH[i]*T.s*Q,n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))+1;
       const d=SD[i],sc=!d?trc:rod?(d>=2?rc2:rc1):fc2||tc,sp=!d?trp:rod?rp1:fcp||tcp;
