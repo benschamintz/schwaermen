@@ -20,7 +20,7 @@ Sichtweite 28, 8 Nachbarn, Abstoßung Radius 25/Stärke 0,12, Abstand in Flugric
 Gleichrichtung 0,065, Zusammenhalt 0,0005, Zug zum Ziel 0,0011 ab 300, Tempo 1,0–1,9, Trägheit max. 0,06/Schritt,
 Schreckweitergabe 0,9, sanfte Kraft hält sie im Bild. Lenkkräfte im Wechsel jede 2. Runde.
 Anzahl je Ort `POP` (von–bis): Pappelfeld 1.000–8.000, Kopfweiden 100–1.000, Hüttendorf 2.000–4.000,
-Lärchenhang 1.000–7.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
+Lärchenhang 1.000–7.000, Spiegelwasser 1.000–5.000, Schneefluss 500–3.000, Gertenweg 300–2.000, Baumblöcke 2.000–6.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
 langsam schwanken (Mittel eher oben); fehlen Vögel, zieht alle 3–8 s ein Trupp als lockeres, langes Band von der
 Seite herein (kein Klumpen; jeder Vogel startet in seiner Tiefe außerhalb des Bildrands); sind es zu viele, zieht ein zusammenhängender
 Trupp (`LEAVE`) aus dem Bild. Abwesende Stare haben Zustand 3. Nachts kein Kommen und Gehen.
@@ -74,11 +74,25 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
 - 3 Lärchenhang im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer Hügelzug
   Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
   (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
+- 4 Spiegelwasser (Horizont hoch, F 160): stiller, breiter Fluss mit Spiegelung; links vorn Schneeböschung mit Schilfsaum,
+  rechts Uferkeil, darauf eine Baumreihe (`kind 'r'`: hoher kahler Stamm, kleine Krone oben) von vorn rechts tief nach links;
+  runde Dunstbäume links am fernen Ufer; Pfähle im Wasser (Falke). Paar auf der linken Böschung, geht nach links.
+- 5 Schneefluss (F 150): Fluss mit Eisschollen (Vielecke `SF_W`/`SF_I` in Szenenanteilen, dunkle Schollenkante), blaugraue
+  Hügel, dunkler Bergrücken rechts, Nadelwald in der Mitte; Schneehang rechts mit Streifen aus rosa Altgras (Material 10),
+  Fichten (`kind 'f'`, Etagen hängender Äste). Dauerschneefall. Paar kommt von rechts über den Hang und geht dorthin zurück.
+- 6 Gertenweg (F 170): Feldweg mit Fluchtpunkt, Schneespuren und dunklem Mittelstreifen; links dunkle Scheune im Gegenlicht
+  (`GW_B`, Material 6), rechts Heideland (Material 12) mit Schneeresten und Büschen; leuchtend orange Gerten (`kind 'o'`) vorn,
+  Zaun rechts am Weg. Paar steht auf dem Weg.
+- 7 Baumblöcke im Spätherbst (F 200): drei gestaffelte Hügelzüge (Material 13) mit hellem Kamm, Wiesenschwung rechts (14),
+  Buschinseln; Baumblöcke aus dicht stehenden Laubsäulen (`kind 'k'`, links bereifte Lichtkanten, hintere Blöcke im Dunst),
+  Hecke, Scheune mit Reifdach, Feldweg mit Zaun quer, Raureif auf der Wiese.
+Neue Orte rechnen Bildlagen über `scrW(u,v)` (Anteil Bildbreite, Anteil Szenenhöhe → Welt) und `inPoly`. Spiegelung bei
+`REFL_LV`. Zusätzliche Materialien `MATX` (10–14). Schneefall: alte Orte zeitweise, Schneefluss dauernd, übrige neue Orte nie.
 Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
-Skizzen der vier übrigen Referenzen zur Auswahl: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
+Skizzen zu den Orten 4–7: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
 
 ## To-do
-1. Weitere Orte aus `docs/levels/`: Feldweg in der Dämmerung, Hügel mit Baumblöcken; Schneefall-Wetter für alle Orte.
+1. Weitere Orte aus `docs/levels/` nach Wunsch.
    Kopfweiden: Kahn mit Fischer. Hüttendorf: Stare auch auf Dachfirsten landen lassen.
 2. Musik aus dem separaten Projekt „Nachklang“; später ggf. Playlist.
 3. Grußtexte des Nutzers in `gruesse.txt` einsetzen.

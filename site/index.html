@@ -105,7 +105,7 @@ let F=220;
 const ORT_GF=[.3,.48,.5,.3,.7,.72,.59,.3],ORT_F=[220,160,165,220,160,150,170,200],UNIT=64.5;
 let fence,drawList,W,H,HOR,HC,GYW,RW,S,img,buf,mat,shade,haze,DTH,CT,CLT,CW,stars,snow,N,trees,falcon,cyc;
 let SP,SR,SL,STH,SSIDE,SD,STREE,ANG,BEND,BV,LOAD,SX0,SY0,SX1,SY1,SWP;
-let PERCH={x:0,y:0,z:0},HSP=0,HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
+let PERCH={x:0,y:0,z:0},HSP=0,SRNG=[.24,.8],HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
 const CS=28;
 const scrW=(u,v)=>{const Y=PH-HSP*(1-v),sg=Math.max(.02,(Y/Q-HOR)/HC),z=F/sg-F;return[W/2+(u*W-W/2)/sg,z]};
 const inPoly=(u,v,pts)=>{let c=false;for(let k=0,j=pts.length-1;k<pts.length;j=k++){const [a,b]=pts[k],[cc,d]=pts[j];if((b>v)!==(d>v)&&u<(cc-a)*(v-b)/(d-b)+a)c=!c}return c};
@@ -293,7 +293,7 @@ function build(){
   // Querformat: Bildhöhe = Szenenhöhe. Hochformat: Weitwinkel, die Szene sitzt unten, darüber mehr Himmel
   const sh=Math.min(innerWidth,innerHeight);S=Math.max(2,Math.round(sh/215));
   PW=Math.ceil(innerWidth/S);PH=Math.ceil(innerHeight/S);const HsP=PW>=PH?PH:Math.min(PH*.62,PW*1.25);
-  F=ORT_F[LV];Q=HsP/215;HSP=HsP;REFL=REFL_LV.includes(LV);PHOR=Math.round(PH-HsP*ORT_GF[LV]);
+  F=ORT_F[LV];Q=HsP/215;HSP=HsP;REFL=REFL_LV.includes(LV);SRNG=[[.24,.8],[.24,.8],[.24,.8],[.24,.8],[.07,.8],[.1,.9],[.1,1.01],[.24,.8]][LV];PHOR=Math.round(PH-HsP*ORT_GF[LV]);
   W=PW/Q;H=PH/Q;HOR=PHOR/Q;HC=H-HOR;GYW=HOR+HC;RW=Math.max(150,W*.62);
   cv.width=PW;cv.height=PH;cv.style.width=PW*S+'px';cv.style.height=PH*S+'px';
   img=ctx.createImageData(PW,PH);buf=new Uint32Array(img.data.buffer);bg=new Uint32Array(PW*PH);frameN=0;
@@ -424,7 +424,7 @@ function build(){
   GX=Math.ceil((W/2-X0w)*2/CS)+1;GY=Math.ceil((GYW-Y0w)/CS)+1;GZ=Math.ceil(700/CS)+1;
   cellStart=new Int32Array(GX*GY*GZ+1);cellIdx=new Int32Array(N);order=new Int32Array(N);
   falcon={x:0,y:0,z:0,vx:0,vy:0,sit:true};tick=0;paarScale();paarReset();
-  {const cand=trees.filter(T=>T.s>.2&&T.s<.85&&T.sx>4&&T.sx<W-4),landed=new Set();cand.forEach(T=>{T.flushAt=1e9;T.panic=false});
+  {const cand=trees.filter(T=>T.s>SRNG[0]&&T.s<SRNG[1]&&T.sx>4&&T.sx<W-4),landed=new Set();cand.forEach(T=>{T.flushAt=1e9;T.panic=false});
     // am Anfang sitzen nur wenige in den Bäumen; der Rest kommt nach und nach in Trupps
     ST.fill(3);const n0=Math.max(25,Math.round(POP[LV][0]*.05));
     for(let i=0;i<n0;i++){const T=cand[(Math.random()*cand.length)|0];ST[i]=2;PS[i]=T.perch[(Math.random()*T.perch.length)|0];PT[i]=.3+Math.random()*.65;PJ[i]=Math.pow(Math.random(),1.6)*3;landed.add(T)}
@@ -467,7 +467,7 @@ function assign(i,group){const T=group[(Math.random()*group.length)|0];
 function roostGroup(){const row=trees.filter(T=>T.row===1&&T.sx>4&&T.sx<W-4).sort(rowSort),n=Math.min(row.length,22),k=(Math.random()*(row.length-n+1))|0;
   const g=row.slice(k,k+n);g.forEach(T=>{T.flushAt=1e9;T.panic=false});return g}
 function land(frac,roost){
-  const cand=trees.filter(T=>T.s>.24&&T.s<.8&&T.sx>8&&T.sx<W-8);if(!cand.length)return;
+  const cand=trees.filter(T=>T.s>SRNG[0]&&T.s<SRNG[1]&&T.sx>8&&T.sx<W-8);if(!cand.length)return;
   const st=cand[(Math.random()*cand.length)|0],row=cand.filter(T=>T.row===st.row).sort(rowSort);
   const k=row.indexOf(st),n=roost?10:4+((Math.random()*4)|0),group=row.slice(Math.max(0,k-(n>>1)),k+(n>>1)+1);
   group.forEach(T=>T.flushAt=1e9);
@@ -561,7 +561,7 @@ function step(){
     if(cyc.roost){flush(trees.filter(T=>T.row===1),0,.9);flush(trees.filter(T=>T.row===3),5,1.2);LU.fill(0);cyc={mode:'fly',timer:45+Math.random()*30,roost:false}}
     cyc.timer-=1/60;
     if(cyc.mode==='fly'&&cyc.timer<=0){
-      const cand=trees.filter(T=>T.s>.24&&T.s<.8&&T.sx>8&&T.sx<W-8);cand.forEach(T=>{T.flushAt=1e9;T.panic=false});
+      const cand=trees.filter(T=>T.s>SRNG[0]&&T.s<SRNG[1]&&T.sx>8&&T.sx<W-8);cand.forEach(T=>{T.flushAt=1e9;T.panic=false});
       cyc={mode:'gather',roost:false,cands:crowns(cand),decay:.997,frac:.82+Math.random()*.15,landed:new Set(),timer:34};seedNear(20)}
     else if(cyc.mode==='gather'&&cyc.timer<=0){cyc.cands=null;LU.fill(0);cyc.mode='rest';cyc.timer=35+Math.random()*30}
     else if(cyc.mode==='rest'&&cyc.timer<=0){flush([...cyc.landed],0,1);cyc={mode:'fly',timer:45+Math.random()*30,roost:false}}}
