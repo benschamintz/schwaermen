@@ -102,22 +102,24 @@ function palette(h){let i=0;while(KEYS[i+1].h<=h)i++;const a=KEYS[i],b=KEYS[i+1]
 let F=220;
 // Je Ort eigener Horizont (Anteil des Bodens an der Bildhöhe) und eigene Brennweite F (kleiner = mehr Tiefe).
 // Größen in festen Welteinheiten: UNIT = Augenhöhe auf dem Pappelfeld (≈2,6 m), damit Bäume und Menschen gleich groß bleiben.
-const ORT_GF=[.3,.48,.5,.3,.7],ORT_F=[220,160,165,220,160],UNIT=64.5;
+const ORT_GF=[.3,.48,.5,.3,.7,.72],ORT_F=[220,160,165,220,160,150],UNIT=64.5;
 let fence,drawList,W,H,HOR,HC,GYW,RW,S,img,buf,mat,shade,haze,DTH,CT,CLT,CW,stars,snow,N,trees,falcon,cyc;
 let SP,SR,SL,STH,SSIDE,SD,STREE,ANG,BEND,BV,LOAD,SX0,SY0,SX1,SY1,SWP;
 let PERCH={x:0,y:0,z:0},HSP=0,HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
 const CS=28;
 const scrW=(u,v)=>{const Y=PH-HSP*(1-v),sg=Math.max(.02,(Y/Q-HOR)/HC),z=F/sg-F;return[W/2+(u*W-W/2)/sg,z]};
+const inPoly=(u,v,pts)=>{let c=false;for(let k=0,j=pts.length-1;k<pts.length;j=k++){const [a,b]=pts[k],[cc,d]=pts[j];if((b>v)!==(d>v)&&u<(cc-a)*(v-b)/(d-b)+a)c=!c}return c};
 const proj=(x,y,z)=>{const s=F/(F+z);return[W/2+(x-W/2)*s,HOR+(y-HOR)*s,s]};
 const unproj=(sx,sy,z)=>{const s=F/(F+z);return[W/2+(sx-W/2)/s,HOR+(sy-HOR)/s]};
 
 // Orte: 0 = Pappelfeld, 1 = Kopfweiden am Fluss
-const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser'],
-  POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000],[1000,5000]], // Zahl der Stare je Ort: von–bis
+const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser','Schneefluss'],
+  POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000],[1000,5000],[500,3000]], // Zahl der Stare je Ort: von–bis
  WR=hx('#8e4a3c'),WT=hx('#b8704e');
+const MATX=[[10,hx('#8a5f5c'),hx('#cfa196')],[11,hx('#222b26'),hx('#56665a')]],xT=[];
 const LR=hx('#9c5e2e'),LT=hx('#c08548'),BW=hx('#dcd8d0'),WIN=hx('#f2b35a'),RIDGE=hx('#3f5c7a'),MEAD=hx('#b8b23a'),MEADS=hx('#7f8030');
 let ZB,huts=[],winList=[],chimList=[];
-const REFL_LV=[1,4];let REFL=false;
+const REFL_LV=[1,4,5];let REFL=false;
 let LV=(()=>{try{return Math.min(ORTE.length-1,+localStorage.getItem('murm-ort')||0)}catch(e){return 0}})(),fogA=0;
 // Fluss: nahes und fernes Ufer als Tiefe z über der Weltkoordinate x
 // Fluss als Diagonale: vorn rechts breit, nach hinten links schmal und weit weg
@@ -140,6 +142,15 @@ function spiegelGrund(i,X,Y,xw,z,sg,hz){const u=X/PW,v=1-(PH-Y)/HSP,e=(vn(X/Q*.0
   const nearW=Math.min(Math.abs(lb),far>0?Math.abs(far):1,Math.abs(rb));
   if(lb>=0&&lb<.03&&hash(X,Y*3)<.55-lb*14){mat[i]=3;shade[i]=clamp(.2+.4*vn(X*.8,Y*.3),0,1);return}
   mat[i]=1;shade[i]=clamp(.6+.35*(fbm(xw*.05,z*.04)-.5)+.12*(vn(X*.4,Y*.6)-.5)-(nearW<.012?.25:0),0,1)}
+// Schneefluss: Fluss mit Eisschollen von hinten nach vorn links, rechts ein Schneehang mit rosa Altgras
+const SF_W=[[.41,.31],[.68,.31],[.64,.44],[.71,.51],[.8,.64],[.76,.77],[.64,.86],[.52,1.01],[-.01,1.01],[-.01,.81],[.11,.75],[.34,.68],[.48,.55],[.24,.55],[-.01,.61],[-.01,.55],[.2,.48],[.24,.39],[.33,.37]],
+  SF_I=[[.3,.37],[.57,.37],[.64,.4],[.52,.41],[.35,.4]];
+function schneeflussGrund(i,X,Y,xw,z,sg,hz){const u=X/PW,v=1-(PH-Y)/HSP,e=(vn(X/Q*.12,Y/Q*.12)-.5)*.026+(vn(X/Q*.5,Y/Q*.5)-.5)*.008;haze[i]=hz;
+  const wat=inPoly(u+e,v-e*.5,SF_W)&&!inPoly(u+e,v,SF_I);
+  if(wat){const up=1-(PH-(Y-1))/HSP,edge=!(inPoly(u+e,up-e*.5,SF_W)&&!inPoly(u+e,up,SF_I));mat[i]=5;shade[i]=clamp(.45+.35*(1-v)-(edge?.4:0),0,1);return}
+  if(u>.6&&v>.3){const g=fbm(xw*.02+5,v*14),band=Math.sin(v*95+fbm(xw*.008,z*.01)*9);
+    if(g>.47&&band>.45&&v<.92){mat[i]=10;shade[i]=clamp(.35+.5*vn(X*.9,Y*.3)+.2*(g-.5),0,1);return}}
+  mat[i]=1;shade[i]=clamp(.62+.3*(fbm(xw*.04,z*.05)-.5)+.1*(vn(X*.5,Y*.5)-.5)+(u>.6?.08*(u-.6):0),0,1)}
 function weideGrund(i,X,Y,xw,z,sg,hz){const dx=Math.abs(xw-rivC(z)),hw=rivW(z)/2;haze[i]=hz;
   if(dx<hw){mat[i]=5;shade[i]=clamp(.3+.7*z/900,0,1);return}
   const de=(dx-hw)*.7;
@@ -170,6 +181,9 @@ function makeTrees(){
   // Lärchenhang: Bäume stehen auf dem Hang; v = wie weit unten am Hang (0 Kamm, 1 vorn), daraus Größe und Fußpunkt
   else if(LV===4){let u=.97,v=.46,k=0;while(u>.3){const [x,z]=scrW(u,v);plant(x,z,k>5?1:3);const T=trees[trees.length-1];T.kind='r';T.haze*=.35;
       T.h*=1.9+.3*r();k++;const st=(.075+.03*r())*(u-.25);u-=st;v=.32+(.46-.32)*(u-.3)/.67}}
+  else if(LV===5){[[.76,.79,.27],[.82,.875,.18],[.69,.985,.27],[.955,.82,.16],[.995,.78,.23],[.76,.37,.04],[.84,.39,.045],[.975,.44,.05],[.9,.5,.07]].forEach(([u,v,hv],k)=>{
+      const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,v<.6?1:3);const T=trees[trees.length-1];T.kind='f';T.h=hv*HSP/Q/s;T.haze*=.5});
+    [[.09,.45,.1],[.17,.455,.09],[.04,.42,.06],[.12,.44,.07]].forEach(([u,v,hv])=>{const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,3);const T=trees[trees.length-1];T.h=hv*HSP/Q/s})}
   else if(LV===3){[[.03,.62],[.1,.2],[.17,.4],[.24,.08],[.31,.3],[.4,.14],[.47,.5],[.55,.06],[.62,.24],[.7,.1],[.78,.36],[.86,.16],[.93,.55],[.99,.25]].forEach(([fx,v])=>{
       const s=.3+.62*v,z=F/s-F,X=fx*PW,cr=HILL[Math.min(PW-1,X|0)],y=cr+v*(PH-cr)*.92;
       plant(W/2+(fx*W-W/2)/s,z,v<.22?1:3);const T=trees[trees.length-1];T.kind='l';T.sy=y/Q;T.h*=.78+.25*r()})}
@@ -195,6 +209,14 @@ function makeTrees(){
       if(T.span>0){const wire=(from,base,sag)=>{const n=12;let prev=base,bp=from;
           for(let k=0;k<n;k++){const u=(k+.5)/n,a=Math.atan(4*sag*(1-2*u)/T.span);bp=add(T,bp,a-prev,T.span/n/Math.cos(a),UNIT*.014,1,1);prev=a}};
         wire(arms[0],Math.PI,T.span*.1);wire(arms[1],0,T.span*.1)}
+      T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
+    if(T.kind==='f'){const rr=rng(900+T.i*7),h=T.h,nT=T.detail>=2?16:11,sl=h/nT,th0=h*.035;T.seg0=segs.length;let p=-1;
+      for(let k=0;k<nT;k++){const th=th0*(1-k/nT*.8),id=add(T,p,(rr()-.5)*.03,sl,th,0,0);
+        if(k>=1){const prof=Math.pow(1-(k+.3)/nT,.85)*(.9+.2*rr()),L=h*.32*prof;
+          // je Etage mehrere dichte, leicht hängende Äste mit Zweigen nach unten
+          for(const side of [-1,1])for(let q=0;q<2;q++){const a=side*(1.05+q*.22+rr()*.2);let bp=add(T,id,a,L*(.55-q*.1),th*.75,side,1);
+            bp=add(T,bp,side*(.25+rr()*.2),L*(.45-q*.08),th*.5,side,2);add(T,bp,side*.5,L*.2,th*.35,side,2)}}
+        p=id}
       T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
     // Lärche: hoher Stamm, waagrechte, nach außen hängende Äste, nach oben kürzer
     if(T.kind==='l'){const rr=rng(700+T.i*13),h=T.h,nT=15,sl=h/nT,th0=h*.011;T.seg0=segs.length;let p=-1;
@@ -239,7 +261,7 @@ function build(){
   // Acker: Stoppeln, Schnee in den Furchen, Schneeflecken, Fahrspur
   for(let Y=PHOR;Y<PH;Y++){const y=(Y+.5)/Q,sg=(y-HOR)/HC,z=F/sg-F,fp=1/sg/Q;
     for(let X=0;X<PW;X++){const i=Y*PW+X,x=(X+.5)/Q,xw=W/2+(x-W/2)/sg,fpt=fp+Math.abs(x-W/2)/(sg*sg*HC*Q),hz=Math.pow(clamp((z-60)/1100,0,1),.6)*.75;
-      if(LV){[0,weideGrund,huetteGrund,hangGrund,spiegelGrund][LV](i,X,Y,xw,z,sg,hz);continue}
+      if(LV){[0,weideGrund,huetteGrund,hangGrund,spiegelGrund,schneeflussGrund][LV](i,X,Y,xw,z,sg,hz);continue}
       const per=7,ph=(((xw-W/2)/per+.5)%1+1)%1,dd=Math.abs(ph-.5)*per;
       let cov=lerp(clamp((per*.17-dd)/fpt+.5,0,1),.34,sstep(per*.15,per*.4,fpt));
       cov=Math.max(cov,sstep(.5,.62,fbm(xw*.012+4,z*.01)));
@@ -249,11 +271,18 @@ function build(){
       else{mat[i]=3;shade[i]=clamp(.3+.55*vn(X*.9,Y*.22)+.2*(fbm(xw*.02,z*.02)-.5)-(dr<2?.25:0),0,1)}
       haze[i]=hz}}
   // Lärchenhang: blauer Hügelzug am Horizont
-  if(LV===3){for(let X=0;X<PW;X++){const x=X/Q,h=Math.floor((10+26*fbm(x*.008+2,1.3)+6*vn(x*.05,4))*Q);
+  if(LV===5){for(let X=0;X<PW;X++){const u=X/PW,x=X/Q;
+      // blaugraue Hügel links, dunkler Bergrücken rechts (steigt nach rechts an)
+      const hl=(.07+.02*Math.sin(u*7)+.02*(vn(x*.03,3)-.5))*HSP,hr=u>.6?(.05+.17*Math.min(1,(u-.6)/.3)+.02*(vn(x*.05,5)-.5))*HSP:0,h=Math.max(hl,hr);
+      for(let Y=Math.floor(PHOR-h);Y<PHOR;Y++){const dk=hr>=hl&&Y>PHOR-hr,uu=(PHOR-Y)/h;plot(X,Y,8,clamp((dk?.08:.3)+.25*vn(X*.2,Y*.3)+.15*uu,0,1),dk?.12:.42-.12*uu)}
+      // Nadelwald in der Mitte: dicht stehende Spitzen
+      if(u>.34&&u<.69){const k=Math.floor(X/(1.6*Q)),tip=(.04+.05*hash(k,7)*(u>.38&&u<.62?1:.55))*HSP*Math.min(1,(u-.34)/.04),ph=(X/(1.6*Q))%1,hh=tip*(1-Math.abs(ph-.5)*1.4);
+        const bot=PHOR+(.02+.025*vn(X/Q*.15,9))*HSP;for(let Y=Math.floor(PHOR-hh);Y<bot;Y++)plot(X,Y,8,clamp(.02+.12*hash(X,Y)+.1*(Y<PHOR-hh*.5?1:0),0,1),.08)}}}
+  else if(LV===3){for(let X=0;X<PW;X++){const x=X/Q,h=Math.floor((10+26*fbm(x*.008+2,1.3)+6*vn(x*.05,4))*Q);
     for(let Y=PHOR-h;Y<PHOR;Y++){const u=(PHOR-Y)/h;plot(X,Y,8,clamp(.35+.35*vn(X*.15,Y*.4)+.3*(fbm(x*.02,Y*.05/Q)-.5)+.25*u,0,1),.45-.15*u)}}}
   else for(let X=0;X<PW;X++){const h=Math.floor((1+(vn(X/Q*.06,7)*.65+vn(X/Q*.25,9)*.35)*5)*Q);for(let Y=PHOR-h;Y<PHOR;Y++)plot(X,Y,4,.3+hash(X,Y)*.3,.7)}
   // ferne Baumgruppen im Nebel am Horizont
-  {const fr=rng(23);for(let g=0;g<14;g++){const cx=fr()*PW,n=3+((fr()*10)|0),sp=(2+fr()*3)*Q,hz=.62+fr()*.18;
+  if(LV!==5){const fr=rng(23);for(let g=0;g<14;g++){const cx=fr()*PW,n=3+((fr()*10)|0),sp=(2+fr()*3)*Q,hz=.62+fr()*.18;
     for(let k=0;k<n;k++){const x0=cx+(k-n/2)*sp+(fr()-.5)*sp*.6,h=(10+fr()*16)*Q*(fr()<.7?1:.6),w=(.9+fr()*1.3)*Q,round=fr()<.35;
       for(let y=0;y<h;y++){const u=y/h;let ww=round?(u>.2?w*2.1*Math.sqrt(Math.max(0,1-((u-.62)/.42)**2)):0):w*Math.pow(Math.sin(Math.PI*Math.min(1,u*.92+.06)),.6);
         if(u<.25)ww=Math.max(ww,.4*Q);for(let x=-ww;x<=ww;x+=1)if(hash((x0+x)|0,y+g*97)>.22)plot(x0+x,PHOR-1-y,4,.45,hz)}}}}
@@ -307,6 +336,7 @@ function build(){
       const c=sp(cx,rid-7,zm-8);chimList.push({x:c[0],y:c[1],sd:fr()});if(h.z===165)PERCH={x:cx,y:rid-8,z:zm-9}}}
   fence=[];if(LV===1){const fr=rng(9);for(let k=0;k<6;k++){const z=18+k*16,x=rivC(z)+rivW(z)/2-22-k*5;fence.push({x,z,h:UNIT*(.22+fr()*.1),lean:(fr()-.5)*.8})}}
   else if(LV===4){const fr=rng(9);for(let k=0;k<6;k++){const [x,z]=scrW(.1+k*.045,.72-k*.035);fence.push({x:x+12,z,h:UNIT*(.2+fr()*.1),lean:(fr()-.5)*.8})}}
+  else if(LV===5){const fr=rng(19);for(let k=0;k<5;k++){const [x,z]=scrW(.37+k*.03,.66-k*.022);fence.push({x,z,h:UNIT*(.22+fr()*.1),lean:(fr()-.5)*.8})}}
   else if(LV===2){} // Hüttendorf: kein Zaun, der Falke sitzt auf einem Schornstein
   else{const fr=rng(9),[xa,za,xb,zb,fh]=LV===2?[W/2-RW*1.05,6,W/2-RW*.62,120,.36]:LV===3?[W/2+RW*.75,6,W/2+RW*.15,160,.4]:[W/2-RW*.45,4,W/2+RW*.5,600,.42],L=Math.hypot(xb-xa,zb-za);
     for(let d=0;d<L;d+=22+fr()*4){const u=d/L;fence.push({x:lerp(xa,xb,u),z:lerp(za,zb,u),h:UNIT*(fh+fr()*.06),lean:(fr()-.5)*.6})}}
@@ -408,8 +438,8 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   // Atemhauch in der kalten Luft, nur im Stehen
   if(p.st==='steht'||p.st==='zeigt')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
   for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8);
-  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;p.tx=PW*((LV===1?.2:LV===4?.06:.3)+Math.random()*(LV===4?.06:.14));p.f=0;p.ft=0}}
-  else if(p.st==='kommt'){walk(6);if(p.x>=p.tx){p.st='dreht';p.f=0;p.ft=0}}
+  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;if(LV===5){p.dir=-1;p.x=PW+PH2}p.from=p.dir;p.tx=PW*((LV===1?.2:LV===4?.08:LV===5?.72:.3)+Math.random()*(LV===4?.05:LV===5?.1:.14));p.f=0;p.ft=0}}
+  else if(p.st==='kommt'){walk(6);if(p.dir>0?p.x>=p.tx:p.x<=p.tx){p.st='dreht';p.f=0;p.ft=0}}
   else if(p.st==='dreht'){if(p.ft>.6){p.ft=0;if(++p.f>2){p.st='steht';p.f=0}}}
   // stehen: erst langsam aneinanderlehnen, dann in der Haltung bleiben; ab und zu zeigt er nach oben
   else if(p.st==='steht'){if(p.ft>(p.f<5?1.3:2.4)){p.ft=0;p.f=p.f<7?p.f+1:5}
@@ -418,7 +448,7 @@ function paarStep(){const p=paar,dt=1/60;p.timer-=dt;p.ft+=dt;
   else if(p.st==='geht'){if(p.ft>.55){p.ft=0;if(++p.f>2){p.st='weiter';p.f=0;p.ft=0}}}
   else if(p.st==='weiter'){walk(6);if(p.x>PW+PH2||p.x<-PH2){if(p.next>=0)wechsle(p.next);else{p.st='aus';p.timer=1e9}}}}
 // Ortswechsel: erst gehen die beiden (bei den Kopfweiden zurück nach links, nicht übers Wasser), dann wechselt der Ort
-function paarLeave(nx){const p=paar;p.next=nx;p.dir=LV===1||LV===4||p.x<PW*.5?-1:1; // zum näheren Rand, bei den Kopfweiden immer nach links
+function paarLeave(nx){const p=paar;p.next=nx;p.dir=LV===1||LV===4?-1:LV===5?1:p.x<PW*.5?-1:1; // zum näheren Rand, bei den Kopfweiden immer nach links
  
   if(p.st==='aus')wechsle(nx);else if(p.st==='kommt'){p.st='weiter';p.f=0;p.ft=0}else if(p.st!=='weiter'){p.st='geht';p.f=0;p.ft=0}}
 
@@ -567,6 +597,7 @@ function render(){
   const lr=mix(mix(LR,tr,night*.75),glow,.15),ltp=mix(mix(LT,tr,night*.7),glow,.3),bw=mix(mix(BW,tr,night*.7),glow,.1);
   const lamp=clamp((Math.abs(hour-12)-3.8)/1.2,0,1),winC=mix(WIN,glow,.2),woodD=mix(tr,[40,30,24],.4),woodL=mix(fSh,[96,74,56],.45),glass=mix(tr,cSh,.35);
   for(let i=0;i<6;i++)for(let j=0;j<4;j++){const ml=mix(mix(fSh,MEADS,.55*(1-night)),mix(fLi,MEAD,.6*(1-night)),i/5),wd=mix(woodD,woodL,i/5),rg=mix(mix(RIDGE,cSh,.3+night*.5),mix(hor,sLi,.3),i/5*.45);
+    for(const [m,d,l] of MATX){const tb=xT[m]||(xT[m]=new Uint32Array(24));tb[i*4+j]=pack(mix(mix(mix(fSh,d,.7*(1-night)),mix(fLi,l,.7*(1-night)),i/5),hor,j/3*.85))}
     meadT[i*4+j]=pack(mix(ml,hor,j/3*.85));woodT[i*4+j]=pack(mix(wd,hor,j/3*.85));ridgeT[i*4+j]=pack(mix(rg,hor,j/3*.85))}
   if(!(frameN++&1)){for(let y=0;y<PH;y++){const v=1-y/PHOR,row=y*PW,dyy=(y-gy)*1.7,band=y<PHOR?gs*.6*Math.exp(-(PHOR-y)/(PHOR*.2)):0,gap=sstep(0,.3,(PHOR-y)/PHOR);
     for(let x=0;x<PW;x++){const i=row+x,m=mat[i],b=DTH[i];
@@ -581,6 +612,7 @@ function render(){
       else if(m===1)bg[i]=snowT[Math.min(5,(shade[i]*5+b)|0)*4+Math.min(3,(hzf(haze[i])*3+b)|0)];
       else if(m===3)bg[i]=fieldT[Math.min(5,(shade[i]*5+b)|0)*4+Math.min(3,(hzf(haze[i])*3+b)|0)];
       else if(m===9)bg[i]=meadT[Math.min(5,(shade[i]*5+b)|0)*4+Math.min(3,(haze[i]*3+b)|0)];
+      else if(m>=10)bg[i]=xT[m][Math.min(5,(shade[i]*5+b)|0)*4+Math.min(3,(hzf(haze[i])*3+b)|0)];
       else if(m===6)bg[i]=woodT[Math.min(5,(shade[i]*5+b)|0)*4+Math.min(3,(haze[i]*3+b)|0)];
       else if(m===8)bg[i]=ridgeT[Math.min(5,(shade[i]*5+b)|0)*4+Math.min(3,(haze[i]*3+b)|0)];
       else if(m===7)bg[i]=pack(mix(mix(glass,winC,lamp*(.85+.15*vn(t*2+x,y))),hor,haze[i]*.6));
@@ -618,8 +650,9 @@ function render(){
     const T=D.T,th=hzf(T.haze),tc=mix(tr,hor,th),tcp=pack(tc),bc=mix(bird,hor,th*.8);
     const K=T.kind,rod=K==='w'||K==='l',rc1=K==='w'?mix(wr,hor,th*.7):K==='l'?mix(lr,hor,th*.7):tc,rc2=K==='w'?mix(wtp,hor,th*.7):K==='l'?mix(ltp,hor,th*.7):tc,rp1=pack(rc1),
       trc=K==='b'?mix(bw,hor,th):tc,trp=pack(trc),tz=T.z;
+    const fc2=K==='f'?mix(mix(tr,[64,80,68],.55*(1-night)),hor,th):null,fcp=fc2&&pack(fc2);
     for(let i=T.seg0;i<T.seg1;i++){const x0=SX0[i]*Q,y0=SY0[i]*Q,x1=SX1[i]*Q,y1=SY1[i]*Q,w=STH[i]*T.s*Q,n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))+1;
-      const d=SD[i],sc=!d?trc:rod?(d>=2?rc2:rc1):tc,sp=!d?trp:rod?rp1:tcp;
+      const d=SD[i],sc=!d?trc:rod?(d>=2?rc2:rc1):fc2||tc,sp=!d?trp:rod?rp1:fcp||tcp;
       if(w>=1.15){const r=Math.round(w),h0=r>>1;
         for(let k=0;k<=n;k++){const px=(lerp(x0,x1,k/n)|0)-h0,py=(lerp(y0,y1,k/n)|0)-h0;
           for(let yy=0;yy<r;yy++)for(let xx=0;xx<r;xx++){const X=px+xx,Y=py+yy;if(X>=0&&Y>=0&&X<PW&&Y<PH&&ZB[Y*PW+X]>tz)buf[Y*PW+X]=sp}}}
@@ -659,7 +692,7 @@ function render(){
         for(let j=-ww;j<=ww;j++){const xx=(X+j)|0;if(xx>=0&&xx<PW&&Y<PH&&mat[Y*PW+xx]!==5&&DTH[Y*PW+xx]<.85)blend(xx,Y,sc,(.3+.2*low)*(1-k/L)*(.45+.55*lit))}}}
     // Fußspuren im Schnee, verblassen langsam
     for(const q of pa.prints){const a=1-(t-q.t0)/160;if(a<=0)continue;const X=q.x|0,Y=fy0-1+(q.dy>0?1:0);if(X>=0&&X<PW&&Y<PH&&mat[Y*PW+X]===1)blend(X,Y,mix(sSh,tr,.3),.45*a)}
-    const mir=pa.dir<0&&(pa.st==='weiter'||pa.st==='geht'),gg=(x,y)=>g[y][mir?w-1-x:x];
+    const mir=pa.dir<0&&(pa.st==='weiter'||pa.st==='geht'||pa.st==='kommt')||pa.from<0&&pa.st==='dreht',gg=(x,y)=>g[y][mir?w-1-x:x];
     const lx=gx<pa.x?-1:1,op=(x,y)=>x>=0&&y>=0&&x<w&&y<hh&&gg(x,y)!=='.';
     for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const ch=gg(x,y);if(ch==='.')continue;let col=lp[L0.indexOf(ch)];
       const side=!op(x+lx,y),other=!op(x-lx,y),up=!op(x,y-1);
