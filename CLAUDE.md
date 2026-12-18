@@ -53,6 +53,9 @@ nach oben, sie warten. Erst wenn der Ort-Knopf gedrückt wird (`paarLeave`), dre
 näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser); sind sie draußen, wechselt der Ort (`wechsle`).
 Licht: Farben mit der Helligkeit des Schneelichts, Hauch Himmelsfarbe, schwache Lichtkante zur Sonne, Schatten, Fußspuren, Atem.
 Sie werden zuletzt gezeichnet und verdecken auch den Falken.
+Zentralperspektive (`ZENTRAL_LV`, Gertenweg): sie kommen von hinter dem Betrachter groß und unten angeschnitten auf den Weg
+(Rückenansicht aus der Steh-Zeile, leichtes Wippen statt Beinen, Tiefe `paar.d`), stehen, zeigen; beim Ortswechsel gehen
+sie ein Stück den Weg hinein, bis die Füße fast ins Bild kämen (`dEnd`), dann wechselt der Ort.
 
 ## Orte (Level)
 Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
@@ -86,6 +89,8 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
 - 7 Baumblöcke im Spätherbst (F 200): drei gestaffelte Hügelzüge (Material 13) mit hellem Kamm, Wiesenschwung rechts (14),
   Buschinseln; Baumblöcke aus dicht stehenden Laubsäulen (`kind 'k'`, links bereifte Lichtkanten, hintere Blöcke im Dunst),
   Hecke, Scheune mit Reifdach, Feldweg mit Zaun quer, Raureif auf der Wiese.
+Kronenmasse (`T.mass` {r,d,k,h,c0,c1}): gerasterte Laubwolke um die Äste, Licht zur Sonnenseite, mit Spiegelbild; nur wo
+die Komposition Volumen braucht (Spiegelwasser-Baumreihe, Kopfweiden). Gerten, Fichten, Pappeln bleiben Linienbäume.
 Neue Orte rechnen Bildlagen über `scrW(u,v)` (Anteil Bildbreite, Anteil Szenenhöhe → Welt) und `inPoly`. Spiegelung bei
 `REFL_LV`. Zusätzliche Materialien `MATX` (10–14). Schneefall: alte Orte zeitweise, Schneefluss dauernd, übrige neue Orte nie.
 Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.

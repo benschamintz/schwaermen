@@ -116,7 +116,7 @@ const unproj=(sx,sy,z)=>{const s=F/(F+z);return[W/2+(sx-W/2)/s,HOR+(sy-HOR)/s]};
 const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser','Schneefluss','Gertenweg','Baumblöcke'],
   POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000],[1000,5000],[500,3000],[300,2000],[2000,6000]], // Zahl der Stare je Ort: von–bis
  WR=hx('#8e4a3c'),WT=hx('#b8704e');
-const MATX=[[10,hx('#8a5f5c'),hx('#cfa196')],[11,hx('#222b26'),hx('#56665a')],[12,hx('#4f3532'),hx('#a2786c')],[13,hx('#7f948c'),hx('#c6d3cc')],[14,hx('#75805a'),hx('#c9cfa6')]],xT=[];
+const MATX=[[10,hx('#8a5f5c'),hx('#cfa196')],[11,hx('#222b26'),hx('#56665a')],[12,hx('#4f3532'),hx('#a2786c')],[13,hx('#7f948c'),hx('#c6d3cc')],[14,hx('#75805a'),hx('#c9cfa6')],[15,hx('#56646f'),hx('#aab7bf')]],xT=[];
 const OR=hx('#e0601c'),ORT=hx('#ff8c3c'),KD=hx('#26302b'),KL=hx('#56665c');
 const LR=hx('#9c5e2e'),LT=hx('#c08548'),BW=hx('#dcd8d0'),WIN=hx('#f2b35a'),RIDGE=hx('#3f5c7a'),MEAD=hx('#b8b23a'),MEADS=hx('#7f8030');
 let ZB,huts=[],winList=[],chimList=[];
@@ -184,7 +184,7 @@ function makeTrees(){
       h:UNIT/.3*1.22*(.84+.3*r()),haze:Math.pow(clamp((z-40)/900,0,1),.7)*.62,flushAt:1e9,detail:s>.5?3:s>.2?2:1,perch:[]};trees.push(T)};
   // Kopfweiden in einer Reihe am linken Ufer, die vom Vordergrund tief nach hinten läuft; ein paar am fernen rechten Ufer
   if(LV===1){for(let z=55;z<820;z+=26+r()*26+(r()<.12?50:0)){const x=rivC(z)-rivW(z)/2-8-r()*22,s=F/(F+z),sx=W/2+(x-W/2)*s;
-      if(sx>-20&&sx<W+20){plant(x,z,z>260?1:3);const T=trees[trees.length-1];T.kind='w';T.h*=.38+.14*r()}}
+      if(sx>-20&&sx<W+20){plant(x,z,z>260?1:3);const T=trees[trees.length-1];T.kind='w';T.h*=.38+.14*r();T.mass={r:14,d:1,k:.66,h:0,c0:[92,44,38],c1:[164,88,64]}}}
     for(let z=480;z<900;z+=60+r()*60){const x=rivC(z)+rivW(z)/2+10+r()*20;plant(x,z,1);const T=trees[trees.length-1];T.kind='w';T.h*=.3+.1*r()}}
   else if(LV===2){const ZR=760,ext=(W/2)*(F+ZR)/F*1.08;
     for(let x=W/2-ext;x<W/2+ext;x+=26+r()*30)if(r()>.3){plant(x,ZR+(r()-.5)*120,1);trees[trees.length-1].h*=.55+.15*r()}
@@ -198,8 +198,8 @@ function makeTrees(){
       const T=trees[trees.length-1];T.kind='p';T.h=UNIT*2.5;T.lean=(r()-.5)*.08;T.span=x+sp<W/2+ext?sp:0}
       const P2=trees.filter(T=>T.kind==='p');P2.forEach((T,k)=>{if(P2[k+1])T.span=P2[k+1].x-T.x})}}
   // Lärchenhang: Bäume stehen auf dem Hang; v = wie weit unten am Hang (0 Kamm, 1 vorn), daraus Größe und Fußpunkt
-  else if(LV===4){let u=.97,v=.46,k=0;while(u>.3){const [x,z]=scrW(u,v);plant(x,z,k>5?1:3);const T=trees[trees.length-1];T.kind='r';T.haze*=.35;
-      T.h*=1.9+.3*r();k++;const st=(.075+.03*r())*(u-.25);u-=st;v=.32+(.46-.32)*(u-.3)/.67}}
+  else if(LV===4){let u=.97,v=.46,k=0;while(u>.3){const [x,z]=scrW(u,v);plant(x,z,k>5?1:3);const T=trees[trees.length-1];T.kind='r';T.haze*=.35;T.mass={r:30,d:1,k:.72,h:.1,c0:[84,92,100],c1:[146,156,162]};
+      T.h*=1.9+.3*r();k++;const st=(.055+.025*r())*(u-.25);u-=st;v=.32+(.46-.32)*(u-.3)/.67}}
   else if(LV===5){[[.76,.79,.27],[.82,.875,.18],[.69,.985,.27],[.955,.82,.16],[.995,.78,.23],[.76,.37,.04],[.84,.39,.045],[.975,.44,.05],[.9,.5,.07]].forEach(([u,v,hv],k)=>{
       const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,v<.6?1:3);const T=trees[trees.length-1];T.kind='f';T.h=hv*HSP/Q/s;T.haze*=.5});
     [[.09,.45,.1],[.17,.455,.09],[.04,.42,.06],[.12,.44,.07]].forEach(([u,v,hv])=>{const [x,z]=scrW(u,v),s=F/(F+z);plant(x,z,3);const T=trees[trees.length-1];T.h=hv*HSP/Q/s})}
@@ -269,10 +269,10 @@ function makeTrees(){
             const nt=T.detail>=3?4:T.detail>=2?3:2;for(let q=0;q<nt;q++){const tw=add(T,bp,side*(.5+rr()*.8),L*(.3+rr()*.25),th*.09,side,2);if(T.detail>=2&&rr()<.6)add(T,tw,side*.3,L*.18,th*.05,side,2)}}}
         p=id}
       T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
-    const rr=rng(1000+T.i*31),h=T.h,nT=11,sl=h*.95/nT,th0=h*(T.kind==='r'?.021:.02),kb=T.kind==='r'?6:2,lean=T.kind==='r'?(rr()-.5)*.06:0;T.seg0=segs.length;let p=-1;
+    const rr=rng(1000+T.i*31),h=T.h,nT=11,sl=h*.95/nT,th0=h*(T.kind==='r'?.021:.02),kb=T.kind==='r'?4:2,lean=T.kind==='r'?(rr()-.5)*.06:0;T.seg0=segs.length;let p=-1;
     for(let k=0;k<nT;k++){const th=th0*(1-k/nT*.85),id=add(T,p,(k?0:lean)+(rr()-.5)*(k?.06:.03),sl,th,0,0);
-      if(k>=kb){const hf=(k+.5)/nT,prof=T.kind==='r'?.75*Math.pow(Math.sin(Math.PI*clamp((hf-.5)/.55,0,1)),.6):Math.pow(Math.sin(Math.PI*clamp((hf-.1)/.95,0,1)),.7),nb=rr()<.55?2:3;
-        for(let b=0;b<nb;b++){const side=(b%2?1:-1)*(rr()<.15?-1:1),L=h*.17*prof*(.65+.5*rr()),bth=th*.32;let bp=id;
+      if(k>=kb){const hf=(k+.5)/nT,prof=T.kind==='r'?Math.pow(Math.sin(Math.PI*clamp((hf-.33)/.72,0,1)),.5):Math.pow(Math.sin(Math.PI*clamp((hf-.1)/.95,0,1)),.7),nb=rr()<.55?2:3;
+        for(let b=0;b<nb;b++){const side=(b%2?1:-1)*(rr()<.15?-1:1),L=h*(T.kind==='r'?.3:.17)*prof*(.65+.5*rr()),bth=th*.32;let bp=id;
           for(let c=0;c<3;c++){bp=add(T,bp,c===0?side*(.3+rr()*.25):-side*(.05+rr()*.06),L/3,bth*(1-c*.25),side,1);
             if(T.detail>=2){const nt=1+(rr()<.5);for(let q=0;q<nt;q++){const ts=rr()<.5?1:-1,tw=add(T,bp,ts*(.3+rr()*.35),L*(.22+rr()*.15),bth*.25,ts,2);
               if(T.detail>=3&&rr()<.6)add(T,tw,-ts*(.1+rr()*.3),L*.13,bth*.12,ts,3)}}}}}
@@ -373,7 +373,7 @@ function build(){
   if(LV===4){const fr=rng(43);[[.03,.35,.27],[.1,.34,.21],[.17,.35,.25],[.24,.36,.19],[.3,.36,.14],[.14,.355,.13],[.36,.355,.09]].forEach(([u,v,hv])=>{
     const sx=u*PW,sy=PH-HSP*(1-v),hh=hv*HSP,w=hh*.36,sd=fr()*99|0;
     for(let y=-Math.ceil(hh);y<=0;y++){const uu=-y/hh,ww=w*Math.sqrt(Math.max(0,1-((uu-.6)/.5)**2));
-      for(let xx=-Math.ceil(w);xx<=w;xx++)if(Math.abs(xx)<=ww*(.78+hash(xx+sd,y)*.34))plot(sx+xx,sy+y,4,clamp(.2+hash(xx+sd,y)*.3+.3*uu-.2*xx/w,0,1),.3+fr()*.04)
+      for(let xx=-Math.ceil(w);xx<=w;xx++)if(Math.abs(xx)<=ww*(.78+hash(xx+sd,y)*.34))plot(sx+xx,sy+y,15,clamp(.02+.3*vn((sx+xx)*.35,(sy+y)*.35)+.3*uu-.3*xx/w,0,1),.06+fr()*.05)
       if(uu<.4&&Math.abs(y)%1===0)plot(sx,sy+y,4,.1,.45)}})}
   // Hüttendorf: Blockhütten mit Schneedach, von hinten nach vorn ins Raster gezeichnet; ZB merkt sich ihre Tiefe
   huts=[];winList=[];chimList=[];
@@ -726,6 +726,13 @@ function render(){
     const K=T.kind,rod=K==='w'||K==='l'||K==='o'||K==='k',rc1=K==='w'?mix(wr,hor,th*.7):K==='l'?mix(lr,hor,th*.7):K==='o'?mix(orc,hor,th*.6):K==='k'?mix(kd,hor,th*.8):tc,rc2=K==='w'?mix(wtp,hor,th*.7):K==='l'?mix(ltp,hor,th*.7):K==='o'?mix(ort,hor,th*.6):K==='k'?mix(kl,hor,th*.8):tc,rp1=pack(rc1),rp2=pack(rc2),
       trc=K==='b'?mix(bw,hor,th):K==='o'?mix(orc,hor,th*.6):K==='k'?mix(kd,hor,th*.8):tc,trp=pack(trc),tz=T.z;
     const fc2=K==='f'?mix(mix(tr,[64,80,68],.55*(1-night)),hor,th):null,fcp=fc2&&pack(fc2);
+    // Kronenmasse: um die Zweigenden eine gerasterte Wolke aus Laub- bzw. Zweigfarbe; sie bewegt sich mit den Ästen.
+    // Licht kommt von der Sonnenseite, unten und innen ist es dunkler. Nur für Bäume, die Volumen brauchen (T.mass).
+    if(T.mass){const M=T.mass,r=Math.max(1.2,M.r*T.s*Q),r2=r*r,ri=Math.ceil(r),lxs=gx<T.sx*Q?-1:1,cA=mix(mix(M.c0,tr,night*.6),hor,Math.min(.9,th*1.1+M.h)),cB=mix(mix(M.c1,tr,night*.6),glow,.12),cBl=mix(cB,hor,Math.min(.9,th+M.h)),cC=mix(cA,[0,0,0],.18);
+      const pA=pack(cA),pB=pack(cBl),pC=pack(cC),top=T.sy*Q-T.h*T.s*Q,ht=T.h*T.s*Q;
+      for(let i=T.seg0;i<T.seg1;i++){if(SD[i]<M.d||SD[i]>2||(i&1))continue;const cx=(SX0[i]+SX1[i])*.5*Q,cy=(SY0[i]+SY1[i])*.5*Q,X0=cx|0,Y0=cy|0;
+        for(let yy=-ri;yy<=ri;yy++){const Y=Y0+yy;if(Y<0||Y>=PH)continue;for(let xx=-ri;xx<=ri;xx++){const q=xx*xx+yy*yy;if(q>r2)continue;const X=X0+xx;if(X<0||X>=PW)continue;const k=Y*PW+X;
+          if(ZB[k]<=tz||DTH[k]>M.k*(1-q/r2*.75))continue;const l=(xx*lxs+yy)/r,v=(Y-top)/ht;buf[k]=l<-.25&&v<.85?pB:v>.8||l>.45?pC:pA}}}}
     for(let i=T.seg0;i<T.seg1;i++){const x0=SX0[i]*Q,y0=SY0[i]*Q,x1=SX1[i]*Q,y1=SY1[i]*Q,w=STH[i]*T.s*Q,n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))+1;
       const d=SD[i],sc=!d?trc:rod?(d>=2?rc2:rc1):fc2||tc,sp=!d?trp:rod?(d>=2?rp2:rp1):fcp||tcp;
       if(w>=1.15){const r=Math.round(w),h0=r>>1;
@@ -733,6 +740,10 @@ function render(){
           for(let yy=0;yy<r;yy++)for(let xx=0;xx<r;xx++){const X=px+xx,Y=py+yy;if(X>=0&&Y>=0&&X<PW&&Y<PH&&ZB[Y*PW+X]>tz)buf[Y*PW+X]=sp}}}
       else{const al=clamp(w*1.6+(T.kind?.3:.14),.14,1);for(let k=0;k<=n;k++){const bx=lerp(x0,x1,k/n),by=lerp(y0,y1,k/n);if(ZB[(by|0)*PW+(bx|0)]>tz)blend(bx,by,sc,al)}}}
     // Spiegelbild im Fluss: das Skelett an der Standlinie gekippt, nur auf Wasserpixeln
+    if(REFL&&T.mass){const M=T.mass,by=T.sy*Q*2,r=Math.max(1.2,M.r*T.s*Q),r2=r*r,ri=Math.ceil(r),c=mix(mix(mix(M.c0,tr,night*.6),hor,Math.min(.9,th+M.h)),wt,.35);
+      for(let i=T.seg0;i<T.seg1;i+=2){if(SD[i]<M.d||SD[i]>2)continue;const X0=((SX0[i]+SX1[i])*.5*Q)|0,Y0=(by-(SY0[i]+SY1[i])*.5*Q)|0;
+        for(let yy=-ri;yy<=ri;yy++){const Y=Y0+yy;if(Y<0||Y>=PH)continue;for(let xx=-ri;xx<=ri;xx++){const q=xx*xx+yy*yy,X=X0+xx;if(q>r2||X<0||X>=PW)continue;const k=Y*PW+X;
+          if(mat[k]===5&&DTH[k]<M.k*.8*(1-q/r2*.75))blend(X,Y,c,.45)}}}}
     if(REFL){const by=T.sy*Q*2;for(let i=T.seg0;i<T.seg1;i++){const x0=SX0[i]*Q,y0=by-SY0[i]*Q,x1=SX1[i]*Q,y1=by-SY1[i]*Q,w=STH[i]*T.s*Q,d=SD[i],
         c=mix(!T.kind||!d?tc:d>=2?rc2:rc1,wt,.35),r=Math.max(1,Math.round(w)),al=w>=1.15?.6:clamp(w*1.2+.2,.2,.55),n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))+1;
       for(let k=0;k<=n;k++){const px=(lerp(x0,x1,k/n)|0)-(r>>1),py=lerp(y0,y1,k/n)|0;
