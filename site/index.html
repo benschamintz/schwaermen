@@ -105,7 +105,7 @@ let F=220;
 const ORT_GF=[.3,.48,.5,.3,.7,.72,.59,.3],ORT_F=[220,160,165,220,160,150,170,200],UNIT=64.5;
 let fence,drawList,W,H,HOR,HC,GYW,RW,S,img,buf,mat,shade,haze,DTH,CT,CLT,CW,stars,snow,N,trees,falcon,cyc;
 let SP,SR,SL,STH,SSIDE,SD,STREE,ANG,BEND,BV,LOAD,SX0,SY0,SX1,SY1,SWP;
-let PERCH={x:0,y:0,z:0},HSP=0,SRNG=[.24,.8],HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
+let LRAW=null,PERCH={x:0,y:0,z:0},HSP=0,SRNG=[.24,.8],HILL,LEAVE,popT=4,popSeed=Math.random()*50,LU,WL,P,V,PN,PN2,ST,PS,PT,PJ,APT,cellStart,cellIdx,order,GX,GY,GZ,X0w,Y0w;
 const CS=28;
 const scrW=(u,v)=>{const Y=PH-HSP*(1-v),sg=Math.max(.02,(Y/Q-HOR)/HC),z=F/sg-F;return[W/2+(u*W-W/2)/sg,z]};
 const inPoly=(u,v,pts)=>{let c=false;for(let k=0,j=pts.length-1;k<pts.length;j=k++){const [a,b]=pts[k],[cc,d]=pts[j];if((b>v)!==(d>v)&&u<(cc-a)*(v-b)/(d-b)+a)c=!c}return c};
@@ -114,7 +114,7 @@ const unproj=(sx,sy,z)=>{const s=F/(F+z);return[W/2+(sx-W/2)/s,HOR+(sy-HOR)/s]};
 
 // Orte: 0 = Pappelfeld, 1 = Kopfweiden am Fluss
 const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser','Schneefluss','Gertenweg','Baumblöcke'],
-  POP=[[1000,8000],[100,1000],[2000,4000],[1000,7000],[1000,5000],[500,3000],[300,2000],[2000,6000]], // Zahl der Stare je Ort: von–bis
+  POP=[[1000,8000],[100,1000],[600,1800],[1000,7000],[1000,5000],[500,3000],[300,2000],[2000,6000]], // Zahl der Stare je Ort: von–bis
  WR=hx('#8e4a3c'),WT=hx('#b8704e');
 const MATX=[[10,hx('#8a5f5c'),hx('#cfa196')],[11,hx('#222b26'),hx('#56665a')],[12,hx('#4f3532'),hx('#a2786c')],[13,hx('#7f948c'),hx('#c6d3cc')],[14,hx('#75805a'),hx('#c9cfa6')],[15,hx('#56646f'),hx('#aab7bf')]],xT=[];
 const OR=hx('#e0601c'),ORT=hx('#ff8c3c'),KD=hx('#26302b'),KL=hx('#56665c');
@@ -196,7 +196,7 @@ function makeTrees(){
     // alte Stromleitung quer durchs Dorf: schiefe Holzmasten, durchhängende Drähte, auf denen Stare sitzen
     {const zL=120,ext=(W/2)*(F+zL)/F*1.15,sp=175;for(let x=W/2-ext;x<W/2+ext;x+=sp*(.9+.2*r())){plant(x,zL+(r()-.5)*6,3);
       const T=trees[trees.length-1];T.kind='p';T.h=UNIT*2.5;T.lean=(r()-.5)*.08;T.span=x+sp<W/2+ext?sp:0}
-      const P2=trees.filter(T=>T.kind==='p');P2.forEach((T,k)=>{if(P2[k+1])T.span=P2[k+1].x-T.x})}}
+      const P2=trees.filter(T=>T.kind==='p');P2.forEach((T,k)=>{if(P2[k+1]){T.span=P2[k+1].x-T.x;T.nextP=P2[k+1]}})}}
   // Lärchenhang: Bäume stehen auf dem Hang; v = wie weit unten am Hang (0 Kamm, 1 vorn), daraus Größe und Fußpunkt
   else if(LV===4){let u=.97,v=.46,k=0;while(u>.3){const [x,z]=scrW(u,v);plant(x,z,k>5?1:3);const T=trees[trees.length-1];T.kind='r';T.haze*=.35;T.mass={r:30,d:1,k:.72,h:.1,c0:[84,92,100],c1:[146,156,162]};
       T.h*=1.9+.3*r();k++;const st=(.055+.025*r())*(u-.25);u-=st;v=.32+(.46-.32)*(u-.3)/.67}}
@@ -233,8 +233,8 @@ function makeTrees(){
     // Strommast: Holzmast mit Querträger; von hier hängen die Drähte zum nächsten Mast (Kettenlinie aus Segmenten)
     if(T.kind==='p'){const h=T.h,A=UNIT*.26;T.seg0=segs.length;let p=-1;
       for(let k=0;k<4;k++)p=add(T,p,k?0:T.lean,h/4,UNIT*.05*(1-k*.08),0,0);
-      const arms=[add(T,p,-Math.PI/2,A,UNIT*.022,0,0),add(T,p,Math.PI/2,A,UNIT*.022,0,0)];
-      if(T.span>0){const wire=(from,base,sag)=>{const n=12;let prev=base,bp=from;
+      const arms=[add(T,p,-Math.PI/2,A,UNIT*.022,0,0),add(T,p,Math.PI/2,A,UNIT*.022,0,0)];T.arms=arms;T.wires=[];
+      if(T.span>0){const wire=(from,base,sag)=>{const n=12;let prev=base,bp=from;T.wires.push({s0:segs.length,n,arm:T.wires.length,sag:0});
           for(let k=0;k<n;k++){const u=(k+.5)/n,a=Math.atan(4*sag*(1-2*u)/T.span);bp=add(T,bp,a-prev,T.span/n/Math.cos(a),UNIT*.014,1,1);prev=a}};
         wire(arms[0],Math.PI,T.span*.1);wire(arms[1],0,T.span*.1)}
       T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
@@ -280,7 +280,7 @@ function makeTrees(){
     T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i)}
   const n=segs.length;
   SP=new Int32Array(n);SR=new Float32Array(n);SL=new Float32Array(n);STH=new Float32Array(n);SSIDE=new Int8Array(n);SD=new Uint8Array(n);STREE=new Int32Array(n);
-  ANG=new Float32Array(n);BEND=new Float32Array(n);BV=new Float32Array(n);LOAD=new Float32Array(n);SWP=new Float32Array(n);
+  ANG=new Float32Array(n);BEND=new Float32Array(n);BV=new Float32Array(n);LOAD=new Float32Array(n);LRAW=new Float32Array(n);SWP=new Float32Array(n);
   SX0=new Float32Array(n);SY0=new Float32Array(n);SX1=new Float32Array(n);SY1=new Float32Array(n);
   segs.forEach((s,i)=>{SP[i]=s[0];SR[i]=s[1];SL[i]=s[2];STH[i]=s[3];SSIDE[i]=s[4];SD[i]=s[5];STREE[i]=s[6];SWP[i]=hash(i,3)*6.28});
   const byI=[];trees.forEach(T=>byI[T.i]=T);
@@ -435,15 +435,21 @@ let tick=0,hour=7.2,running=true,t=0,last=performance.now(),acc=0,dive=0,ptr={x:
 
 function treeFK(){
   const wind=(.35+.65*vn(t*.08,2))*(LV===3?1.7:1);
-  LOAD.fill(0);for(let i=0;i<N;i++)if(ST[i]===2)LOAD[PS[i]]+=1;
+  LOAD.fill(0);for(let i=0;i<N;i++)if(ST[i]===2)LOAD[PS[i]]+=1;LRAW.set(LOAD);
+  for(const T of trees)T.cnt=0;for(let i=0;i<N;i++)if(ST[i]===1||ST[i]===2){const T=trees.byI[STREE[PS[i]]];if(T)T.cnt++}
   for(let i=LOAD.length-1;i>=0;i--){const p=SP[i];if(p>=0&&SD[i]>=1)LOAD[p]+=LOAD[i]*.5}
-  for(const T of trees){const gust=Math.sin(t*1.25-T.x*.012+T.z*.01),wk=T.kind==='p'?0:1,lk=T.kind==='p'?.03:1;
+  for(const T of trees){const gust=Math.sin(t*1.25-T.x*.012+T.z*.01),wk=T.kind==='p'?0:1,lk=T.kind==='p'?0:1;
     for(let i=T.seg0;i<T.seg1;i++){const d=SD[i];
       const sway=wk*wind*(d?.012*(d+1)*Math.sin(t*1.9+SWP[i])+.01*gust:.0028*gust);
       const spread=lk*SSIDE[i]*Math.min(.5,LOAD[i]*.03/(STH[i]+.4));
       BV[i]+=((sway+spread)-BEND[i])*.045-BV[i]*.09;BEND[i]+=BV[i];
       const p=SP[i],a=(p<0?-Math.PI/2:ANG[p])+SR[i]+BEND[i],L=SL[i]*T.s;ANG[i]=a;
       const x0=p<0?T.sx:SX1[p],y0=p<0?T.sy:SY1[p];SX0[i]=x0;SY0[i]=y0;SX1[i]=x0+Math.cos(a)*L;SY1[i]=y0+Math.sin(a)*L}}
+  // Drähte: Ende fest am Querträger des nächsten Masts; sitzende Stare ziehen den Draht in der Mitte etwas tiefer
+  for(const T of trees){if(!T.wires||!T.nextP)continue;const U=T.nextP;
+    for(const w of T.wires){const e=w.s0+w.n-1,tg=U.arms[w.arm],ox=SX1[tg]-SX1[e],oy=SY1[tg]-SY1[e];let c=0;for(let k=0;k<w.n;k++)c+=LRAW[w.s0+k];
+      w.sag+=(Math.min(5,c*.06)*T.s-w.sag)*.03;
+      for(let k=0;k<w.n;k++){const i=w.s0+k,f=(k+1)/w.n;SX1[i]+=ox*f;SY1[i]+=oy*f+w.sag*4*f*(1-f);if(k){SX0[i]=SX1[i-1];SY0[i]=SY1[i-1]}}}}
 }
 function perchPos(i){const s=PS[i],u=PT[i],T=trees.byI[STREE[s]];const sx=lerp(SX0[s],SX1[s],u),sy=lerp(SY0[s],SY1[s],u)-.6;
   const w=unproj(sx,sy,T.z);P[i*3]=w[0];P[i*3+1]=w[1];P[i*3+2]=T.z;return T}
@@ -456,8 +462,8 @@ function crowns(list){return list.flatMap(T=>{
   const w=unproj(T.sx,T.sy-T.h*T.s*.62,T.z);return[{T,x:w[0],y:w[1],z:T.z}]})}
 // spontane Entscheidung: der Star wählt einen der nächstgelegenen Bäume
 function decide(i){const c=cyc.cands;if(!c||!c.length)return;const px=P[i*3],py=P[i*3+1],pz=P[i*3+2];let a=null,b=null,da=1e18,db=1e18;
-  for(const k of c){if(k.T.flushAt<1e8)continue;const d=(k.x-px)**2+(k.y-py)**2*.7+(k.z-pz)**2;if(d<da){b=a;db=da;a=k;da=d}else if(d<db){b=k;db=d}}
-  const k=b&&Math.random()<.35?b:a;if(!k)return;assign(i,[k.T]);LU[i]=1;if(cyc.landed)cyc.landed.add(k.T)}
+  for(const k of c){if(k.T.flushAt<1e8)continue;const fill=(k.T.cnt||0)/(k.T.perch.length*1.2+4),d=((k.x-px)**2+(k.y-py)**2*.7+(k.z-pz)**2)*(1+4*fill*fill);if(d<da){b=a;db=da;a=k;da=d}else if(d<db){b=k;db=d}}
+  const k=b&&Math.random()<.45?b:a;if(!k)return;assign(i,[k.T]);LU[i]=1;if(cyc.landed)cyc.landed.add(k.T)}
 function seedNear(count){const c=cyc.cands,best=[];
   for(let i=0;i<N;i++){if(ST[i])continue;let m=1e18;for(const k of c){const d=(k.x-P[i*3])**2+(k.y-P[i*3+1])**2+(k.z-P[i*3+2])**2;if(d<m)m=d}
     if(best.length<count||m<best[best.length-1][0]){best.push([m,i]);best.sort((a,b)=>a[0]-b[0]);if(best.length>count)best.pop()}}
@@ -513,7 +519,9 @@ function paarStep(){if(ZENTRAL_LV.includes(LV))return paarZentral();const p=paar
   // Atemhauch in der kalten Luft, nur im Stehen
   if(p.st==='steht'||p.st==='zeigt')for(const k of [0,1])if(Math.random()<dt/4.5)p.puffs.push({k,a:0,dx:(Math.random()-.5)*.4});
   for(const q of p.puffs)q.a+=dt;p.puffs=p.puffs.filter(q=>q.a<1.8);
-  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;if(LV===5){p.dir=-1;p.x=PW+PH2}p.from=p.dir;p.tx=PW*((LV===1?.2:LV===4?.08:LV===5?.72:LV===6?.48:LV===7?.12:.3)+Math.random()*(LV===4?.05:LV===5?.1:.14));p.f=0;p.ft=0}}
+  if(p.st==='aus'){if(p.timer<=0){p.st='kommt';p.dir=1;p.x=-PH2;if(LV===5){p.dir=-1;p.x=PW+PH2}p.from=p.dir;p.tx=PW*((LV===1?.2:LV===4?.08:LV===5?.72:LV===6?.48:LV===7?.12:.3)+Math.random()*(LV===4?.05:LV===5?.1:.14));
+    // Kopfweiden: beide müssen auf dem Ufer stehen, der Fluss beginnt vorn schon im linken Drittel
+    if(LV===1){const ex=(W/2+(rivC(PZ)-rivW(PZ)/2-W/2)*F/(F+PZ))*Q,wm=Math.max(...PF.flat().map(g=>g[0].length));p.tx=Math.min(p.tx,ex-wm/2-4*Q)}p.f=0;p.ft=0}}
   else if(p.st==='kommt'){walk(6);if(p.dir>0?p.x>=p.tx:p.x<=p.tx){p.st='dreht';p.f=0;p.ft=0}}
   else if(p.st==='dreht'){if(p.ft>.6){p.ft=0;if(++p.f>2){p.st='steht';p.f=0}}}
   // stehen: erst langsam aneinanderlehnen, dann in der Haltung bleiben; ab und zu zeigt er nach oben
@@ -580,7 +588,7 @@ function step(){
     for(const T of trees){if(T.flushAt<1e8)continue;const top=T.sy-T.h*T.s,bot=T.sy-T.h*T.s*.15,rx=T.h*T.s*.16+m;
       if(fsy>top-m&&fsy<bot&&Math.abs(fsx-T.sx)<rx){const row=trees.filter(U=>U.row===T.row).sort(rowSort),k=row.indexOf(T);
         row.forEach((U,j)=>{const d=Math.abs(j-k);if(d<=5&&U.flushAt>1e8){U.flushAt=t+d*.22+Math.random()*.1;U.panic=true}})}}}
-  const th=trees[0].h,fear=falcon.sit?0:40+dive*34,fear2=fear*fear;
+  const th=trees[0].h,fear=falcon.sit?0:75+dive*55,fear2=fear*fear;
   cellStart.fill(0);let fl=0,cx=0,cy=0,cz=0;
   for(let i=0;i<N;i++){if(ST[i]>=2){cellIdx[i]=-1;continue}
     const gx=clamp(((P[i*3]-X0w)/CS)|0,0,GX-1),gy=clamp(((P[i*3+1]-Y0w)/CS)|0,0,GY-1),gz=clamp((P[i*3+2]/CS)|0,0,GZ-1);
@@ -647,9 +655,9 @@ function step(){
       else{if(ssy<mt)fy+=Math.min(.12,(mt-ssy)*.003/sB);
       if(ssx<mg)fx+=Math.min(.12,(mg-ssx)*.003/sB);else if(ssx>W-mg)fx-=Math.min(.12,(ssx-W+mg)*.003/sB)}}
         const ex=px-falcon.x,ey=py-falcon.y,ez=pz-falcon.z,e2=ex*ex+ey*ey+ez*ez;let np=Math.max(pan*.955,mp*.9);
-    if(e2<fear2){const e=Math.sqrt(e2)+.01,w=(1-e/fear)*.8;fx+=ex/e*w;fy+=ey/e*w;fz+=ez/e*w;np=1;LU[i]=0;if(ST[i]===1)ST[i]=0}
+    if(e2<fear2){const e=Math.sqrt(e2)+.01,w=Math.pow(1-e/fear,.7)*1.6;fx+=ex/e*w;fy+=ey/e*w;fz+=ez/e*w;np=1;LU[i]=0;if(ST[i]===1)ST[i]=0}
     PN2[i]=np;ps+=np;if(ST[i]===0){fx*=2;fy*=2;fz*=2}
-    {const fm=Math.hypot(fx,fy,fz),am=ST[i]===1?.09:.06*(1+pan*1.3);if(fm>am){const q=am/fm;fx*=q;fy*=q;fz*=q}}
+    {const fm=Math.hypot(fx,fy,fz),am=ST[i]===1?.09:np>.99?.2:.06*(1+pan*1.3);if(fm>am){const q=am/fm;fx*=q;fy*=q;fz*=q}}
     let nvx=V[i3]+fx,nvy=V[i3+1]+fy,nvz=V[i3+2]+fz;const sp=Math.hypot(nvx,nvy,nvz),hi=(ST[i]===1?2.6:vmax)*(1+pan*.45),lo=ST[i]===1?.3:vmin;
     const k=sp>hi?hi/sp:sp<lo?lo/(sp+1e-6):1;V[i3]=nvx*k;V[i3+1]=nvy*k;V[i3+2]=nvz*k;
     P[i3]+=V[i3];P[i3+1]+=V[i3+1];P[i3+2]+=V[i3+2]}
