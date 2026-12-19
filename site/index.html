@@ -592,6 +592,7 @@ function step(){
   cellStart.fill(0);let fl=0,cx=0,cy=0,cz=0;
   for(let i=0;i<N;i++){if(ST[i]>=2){cellIdx[i]=-1;continue}
     const gx=clamp(((P[i*3]-X0w)/CS)|0,0,GX-1),gy=clamp(((P[i*3+1]-Y0w)/CS)|0,0,GY-1),gz=clamp((P[i*3+2]/CS)|0,0,GZ-1);
+    if(P[i*3]!==P[i*3]||P[i*3+1]!==P[i*3+1]||P[i*3+2]!==P[i*3+2]){ST[i]=3;cellIdx[i]=-1;V[i*3]=V[i*3+1]=V[i*3+2]=0;continue}
     const c=(gz*GY+gy)*GX+gx;cellIdx[i]=c;cellStart[c+1]++;if(ST[i]===0){fl++;cx+=P[i*3];cy+=P[i*3+1];cz+=P[i*3+2]}}
   for(let c=0;c<GX*GY*GZ;c++)cellStart[c+1]+=cellStart[c];
   const fill=cellStart.slice();for(let i=0;i<N;i++)if(cellIdx[i]>=0)order[fill[cellIdx[i]]++]=i;
@@ -601,7 +602,7 @@ function step(){
   if(!falcon.sit){let tx,ty;
     if(active){
       // eigenwillig: kreist in wechselnden Bögen um den Zeiger statt ihm genau zu folgen, bleibt nie in der Luft stehen
-      const [px0,py0]=unproj(ptr.x,ptr.y,falcon.z),sf=F/(F+falcon.z);falcon.z+=(clamp(cz,60,600)-falcon.z)*.03;
+      const [px0,py0]=unproj(ptr.x,ptr.y,falcon.z),sf=F/(F+falcon.z);if(cz===cz)falcon.z+=(clamp(cz,60,600)-falcon.z)*.03;
       if(!falcon.dir)falcon.dir=1;if(Math.random()<.0025)falcon.dir*=-1;
       falcon.ang=(falcon.ang||0)+falcon.dir*(.01+.014*vn(t*.2,5));
       const R=(16+22*vn(t*.11,8))*(1-dive*.9)/sf,wx=(vn(t*.27,1)-.5)*R*.7,wy=(vn(t*.23,2)-.5)*R*.5;
@@ -655,7 +656,7 @@ function step(){
       else{if(ssy<mt)fy+=Math.min(.12,(mt-ssy)*.003/sB);
       if(ssx<mg)fx+=Math.min(.12,(mg-ssx)*.003/sB);else if(ssx>W-mg)fx-=Math.min(.12,(ssx-W+mg)*.003/sB)}}
         const ex=px-falcon.x,ey=py-falcon.y,ez=pz-falcon.z,e2=ex*ex+ey*ey+ez*ez;let np=Math.max(pan*.955,mp*.9);
-    if(e2<fear2){const e=Math.sqrt(e2)+.01,w=Math.pow(1-e/fear,.7)*1.6;fx+=ex/e*w;fy+=ey/e*w;fz+=ez/e*w;np=1;LU[i]=0;if(ST[i]===1)ST[i]=0}
+    if(e2<fear2){const e=Math.sqrt(e2)+.01,w=Math.pow(Math.max(0,1-e/fear),.7)*1.6;fx+=ex/e*w;fy+=ey/e*w;fz+=ez/e*w;np=1;LU[i]=0;if(ST[i]===1)ST[i]=0}
     PN2[i]=np;ps+=np;if(ST[i]===0){fx*=2;fy*=2;fz*=2}
     {const fm=Math.hypot(fx,fy,fz),am=ST[i]===1?.09:np>.99?.2:.06*(1+pan*1.3);if(fm>am){const q=am/fm;fx*=q;fy*=q;fz*=q}}
     let nvx=V[i3]+fx,nvy=V[i3+1]+fy,nvz=V[i3+2]+fz;const sp=Math.hypot(nvx,nvy,nvz),hi=(ST[i]===1?2.6:vmax)*(1+pan*.45),lo=ST[i]===1?.3:vmin;
