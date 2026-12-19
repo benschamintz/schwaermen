@@ -19,18 +19,19 @@ Tag-Nacht-Zyklus. Die Uhr beginnt beim Laden um 7:12 und läuft über Ortswechse
 Sichtweite 28, 8 Nachbarn, Abstoßung Radius 25/Stärke 0,12, Abstand in Flugrichtung −65 % (Schlieren),
 Gleichrichtung 0,065, Zusammenhalt 0,0005, Zug zum Ziel 0,0011 ab 300, Tempo 1,0–1,9, Trägheit max. 0,06/Schritt,
 Schreckweitergabe 0,9, sanfte Kraft hält sie im Bild. Lenkkräfte im Wechsel jede 2. Runde.
-Anzahl je Ort `POP` (von–bis): Pappelfeld 1.000–8.000, Kopfweiden 100–1.000, Hüttendorf 2.000–4.000,
-Lärchenhang 1.000–7.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
+Anzahl je Ort `POP` (von–bis): Pappelfeld 1.000–8.000, Kopfweiden 100–1.000, Hüttendorf 600–1.800,
+Lärchenhang 1.000–7.000, Spiegelwasser 1.000–5.000, Schneefluss 500–3.000, Gertenweg 300–2.000, Baumblöcke 2.000–6.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
 langsam schwanken (Mittel eher oben); fehlen Vögel, zieht alle 3–8 s ein Trupp als lockeres, langes Band von der
 Seite herein (kein Klumpen; jeder Vogel startet in seiner Tiefe außerhalb des Bildrands); sind es zu viele, zieht ein zusammenhängender
 Trupp (`LEAVE`) aus dem Bild. Abwesende Stare haben Zustand 3. Nachts kein Kommen und Gehen.
 Zugvögel (`zug`): tagsüber alle 1,5–4 min ein Keil aus 9–24 Vögeln weit hinten, nur über Himmelspixeln.
 Rhythmus: Start in den Bäumen; Flug und Rast etwa halb-halb; Landen ist ansteckend (Lust springt auf Nachbarn über,
-jeder wählt spontan einen nahen Baum); Aufbruch als Welle von Baum zu Baum; abends setzen sich erst einzelne Trupps,
+jeder wählt spontan einen nahen Baum, volle Bäume sind weniger attraktiv: `T.cnt` gegen Zahl der Sitzplätze); Aufbruch als Welle von Baum zu Baum; abends setzen sich erst einzelne Trupps,
 nachts Schlafplatz in der hinteren Reihe, aufgescheuchte Bäume beruhigen sich nach ~14 s; morgens Aufbruchswelle.
 
 ## Falke
 Sitzt auf dem 4. Zaunpfahl (`PERCH`; Hüttendorf: auf einem Schornstein). Bei Berührung kreist er eigenwillig um den Zeiger (nie stehend), Tippen = Zustoßen.
+Scheu der Stare: Radius 75 (+55 beim Zustoßen), Kraft bis 1,6, fliehende Stare lenken bis 0,2 je Schritt.
 Über einer Krone scheucht er den Baum sofort auf, Alarm springt auf ±5 Nachbarbäume. Nach 6 s ohne Berührung zurück.
 
 ## Ton
@@ -50,9 +51,12 @@ Gehbilder (6) mit echten Schrittstellungen aus der Vorlage, 0,11 s je Bild (Geht
 jeder Zelle (keine Mehrheitswahl), damit Beinlücken erhalten bleiben. Keine prozedural bewegten Beine („Gummibeine“).
 Ablauf je Szene: 2–5 s nach dem Aufbau kommen sie von links, drehen sich um, lehnen sich aneinander, er zeigt ab und zu
 nach oben, sie warten. Erst wenn der Ort-Knopf gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
-näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser); sind sie draußen, wechselt der Ort (`wechsle`).
+näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser; Standplatz wird auf das Ufer begrenzt); sind sie draußen, wechselt der Ort (`wechsle`).
 Licht: Farben mit der Helligkeit des Schneelichts, Hauch Himmelsfarbe, schwache Lichtkante zur Sonne, Schatten, Fußspuren, Atem.
 Sie werden zuletzt gezeichnet und verdecken auch den Falken.
+Zentralperspektive (`ZENTRAL_LV`, Gertenweg): sie kommen von hinter dem Betrachter groß und unten angeschnitten auf den Weg
+(Rückenansicht aus der Steh-Zeile, leichtes Wippen statt Beinen, Tiefe `paar.d`), stehen, zeigen; beim Ortswechsel gehen
+sie ein Stück den Weg hinein, bis die Füße fast ins Bild kämen (`dEnd`), dann wechselt der Ort.
 
 ## Orte (Level)
 Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
@@ -70,15 +74,32 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
   Tiefe, damit Bäume/Stare dahinter verdeckt werden. Fenster leuchten abends/morgens (`lamp`), Lichtschein im Schnee,
   Kaminrauch. Birken (`kind 'b'`) und kahle Bäume zwischen den Hütten, kahle Baumreihe als Schlafplatz, kein Zaun.
   Alte Stromleitung quer durchs Dorf (z 120): Holzmasten (`kind 'p'`) mit Querträger, je zwei durchhängende Drähte als
-  Segmentkette zum nächsten Mast (`T.span`); Stare landen auf den Drähten (`crowns` gibt Ziele entlang des Felds).
+  Segmentkette zum nächsten Mast (`T.span`, `T.nextP`); nach der Vorwärtskinematik wird jedes Drahtende auf den Querträger
+  des nächsten Masts gezogen, sitzende Stare lassen den Draht in der Mitte langsam tiefer hängen (`w.sag`), kein Federn; Stare landen auf den Drähten (`crowns` gibt Ziele entlang des Felds).
 - 3 Lärchenhang im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer Hügelzug
   Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
   (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
+- 4 Spiegelwasser (Horizont hoch, F 160): stiller, breiter Fluss mit Spiegelung; links vorn Schneeböschung mit Schilfsaum,
+  rechts Uferkeil, darauf eine Baumreihe (`kind 'r'`: hoher kahler Stamm, kleine Krone oben) von vorn rechts tief nach links;
+  runde Dunstbäume links am fernen Ufer; Pfähle im Wasser (Falke). Paar auf der linken Böschung, geht nach links.
+- 5 Schneefluss (F 150): Fluss mit Eisschollen (Vielecke `SF_W`/`SF_I` in Szenenanteilen, dunkle Schollenkante), blaugraue
+  Hügel, dunkler Bergrücken rechts, Nadelwald in der Mitte; Schneehang rechts mit Streifen aus rosa Altgras (Material 10),
+  Fichten (`kind 'f'`, Etagen hängender Äste). Dauerschneefall. Paar kommt von rechts über den Hang und geht dorthin zurück.
+- 6 Gertenweg (F 170): Feldweg mit Fluchtpunkt, Schneespuren und dunklem Mittelstreifen; links dunkle Scheune im Gegenlicht
+  (`GW_B`, Material 6), rechts Heideland (Material 12) mit Schneeresten und Büschen; leuchtend orange Gerten (`kind 'o'`) vorn,
+  Zaun rechts am Weg. Paar steht auf dem Weg.
+- 7 Baumblöcke im Spätherbst (F 200): drei gestaffelte Hügelzüge (Material 13) mit hellem Kamm, Wiesenschwung rechts (14),
+  Buschinseln; Baumblöcke aus dicht stehenden Laubsäulen (`kind 'k'`, links bereifte Lichtkanten, hintere Blöcke im Dunst),
+  Hecke, Scheune mit Reifdach, Feldweg mit Zaun quer, Raureif auf der Wiese.
+Kronenmasse (`T.mass` {r,d,k,h,c0,c1}): gerasterte Laubwolke um die Äste, Licht zur Sonnenseite, mit Spiegelbild; nur wo
+die Komposition Volumen braucht (Spiegelwasser-Baumreihe, Kopfweiden). Gerten, Fichten, Pappeln bleiben Linienbäume.
+Neue Orte rechnen Bildlagen über `scrW(u,v)` (Anteil Bildbreite, Anteil Szenenhöhe → Welt) und `inPoly`. Spiegelung bei
+`REFL_LV`. Zusätzliche Materialien `MATX` (10–14). Schneefall: alte Orte zeitweise, Schneefluss dauernd, übrige neue Orte nie.
 Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
-Skizzen der vier übrigen Referenzen zur Auswahl: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
+Skizzen zu den Orten 4–7: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
 
 ## To-do
-1. Weitere Orte aus `docs/levels/`: Feldweg in der Dämmerung, Hügel mit Baumblöcken; Schneefall-Wetter für alle Orte.
+1. Weitere Orte aus `docs/levels/` nach Wunsch.
    Kopfweiden: Kahn mit Fischer. Hüttendorf: Stare auch auf Dachfirsten landen lassen.
 2. Musik aus dem separaten Projekt „Nachklang“; später ggf. Playlist.
 3. Grußtexte des Nutzers in `gruesse.txt` einsetzen.
