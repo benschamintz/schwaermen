@@ -2,8 +2,11 @@
 #   Anrede | Grußtext | Unterschrift
 # Die Anrede wird genau so angezeigt, wie sie hier steht, und bestimmt den Link.
 # Zeilenumbruch im Text: //   (zwei Schrägstriche)
+# Steht vor der Anrede ein /, ist sie nur der Link (ohne Überschrift): /weihnachten -> schwaermen.netlify.app/weihnachten
 # Die Zeile mit * gilt für alle Links, die hier nicht stehen.
 # Zeilen mit # am Anfang werden ignoriert.
 
 * | [Hier kommt dein Grußtext hin.] |
 Lieber Max Mustermann | [Beispiel: ein eigener Text nur für Max.] // [Zweite Zeile.] | [Dein Benjamin]
+/weihnachten | Wir wünschen euch ein friedliches Weihnachtsfest // und ein tolles neues Jahr 2027. | Mareike und Benjamin
+/weihnachten-dir | Wir wünschen dir ein friedliches Weihnachtsfest // und ein tolles neues Jahr 2027. | Mareike und Benjamin

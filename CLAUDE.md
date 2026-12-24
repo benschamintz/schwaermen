@@ -12,7 +12,7 @@ nichts soll wie ein harter Befehl von außen wirken. Bei offenen Punkten vorher 
 ## Szene
 Tiefe Augenhöhe, Horizont bei 70 % (Hochformat: Weitwinkel, mehr Himmel). Hinten durchgehende Pappelreihe parallel zum
 Horizont, vorn 5 einzelne Pappeln, Zaun von vorn links bis hinter die Reihe, Stoppelacker mit Schnee in den Furchen,
-ferne Baumgruppen im Nebel. Gedämpfte Malerei-Palette nach Tageszeit (Keyframes), Wolkendecke, Schneefall,
+ferne Baumgruppen im Nebel. Wolkenbild je Ort anders (Versatz im Rauschen nach `LV`). Gedämpfte Malerei-Palette nach Tageszeit (Keyframes), Wolkendecke, Schneefall,
 Tag-Nacht-Zyklus. Die Uhr beginnt beim Laden um 7:12 und läuft über Ortswechsel weiter. Pappeln als Segmentskelett mit Federn: Wind, Zweige spreizen sich unter der Last der Stare.
 
 ## Schwarm (Boids, 3D mit Perspektive)
@@ -31,17 +31,21 @@ nachts Schlafplatz in der hinteren Reihe, aufgescheuchte Bäume beruhigen sich n
 
 ## Falke
 Sitzt auf dem 4. Zaunpfahl (`PERCH`; Hüttendorf: auf einem Schornstein). Bei Berührung kreist er eigenwillig um den Zeiger (nie stehend), Tippen = Zustoßen.
-Scheu der Stare: Radius 75 (+55 beim Zustoßen), Kraft bis 1,6, fliehende Stare lenken bis 0,2 je Schritt.
+Scheu der Stare: Radius 115 (+70 beim Zustoßen), Kraft bis 2,6, fliehende Stare lenken bis 0,3 je Schritt.
 Über einer Krone scheucht er den Baum sofort auf, Alarm springt auf ±5 Nachbarbäume. Nach 6 s ohne Berührung zurück.
 
 ## Ton
+iOS: Ton wird erst bei echtem Antippen (click/touchend) freigegeben; `unlockAudio` setzt `navigator.audioSession` auf
+Wiedergabe und spielt ein stummes `<audio>`, damit der Stumm-Schalter Web Audio nicht stummschaltet.
 Web Audio ohne Dateien: rosa Rauschen in langen Schleifen, Wind in 3 Schichten mit Böen, Schwarmrauschen lauter und
 heller bei nahen Vögeln (Stereo), leichter Nachhall. `SOUNDTRACK.src` vorbereitet (Datei neben index.html).
 
 ## Grußkarte
 Widmung aus dem Link (`/lieber-max`, `--` = Bindestrich; in der Chat-Vorschau `#lieber-max`). Texte in `gruesse.txt`.
-Gruß blendet nach 3,5 s am Himmel ein, nach 16 s aus; Briefumschlag oben rechts holt ihn zurück.
-Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Titel.
+Gruß blendet nach 3,5 s am Himmel ein, nach 10 s aus; Briefumschlag oben rechts holt ihn zurück.
+Anrede mit / davor in `gruesse.txt` = nur Link ohne Überschrift: `/weihnachten` (euch) und `/weihnachten-dir` (dir), Unterschrift „Mareike und Benjamin“.
+Leiste (Ortsname mittig als Text, Uhrzeit, Tageszeit, Ton, Knopf „weiter laufen“) unten hinter einem Pfeil, startet
+immer eingeklappt; kein Pause-Knopf, kein Titel.
 
 ## Das Paar
 Zwei Figuren (Nutzer und seine Freundin) aus dem farbigen Sprite-Sheet `PAAR` (46 px hoch, Palette `PAAR_PAL` mit 14
@@ -50,7 +54,7 @@ Farben, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe
 Gehbilder (6) mit echten Schrittstellungen aus der Vorlage, 0,11 s je Bild (Gehtempo unverändert); `paarScale` nimmt das mittlere Pixel
 jeder Zelle (keine Mehrheitswahl), damit Beinlücken erhalten bleiben. Keine prozedural bewegten Beine („Gummibeine“).
 Ablauf je Szene: 2–5 s nach dem Aufbau kommen sie von links, drehen sich um, lehnen sich aneinander, er zeigt ab und zu
-nach oben, sie warten. Erst wenn der Ort-Knopf gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
+nach oben, sie warten. Erst wenn „weiter laufen“ gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
 näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser; Standplatz wird auf das Ufer begrenzt); sind sie draußen, wechselt der Ort (`wechsle`).
 Licht: Farben mit der Helligkeit des Schneelichts, Hauch Himmelsfarbe, schwache Lichtkante zur Sonne, Schatten, Fußspuren, Atem.
 Sie werden zuletzt gezeichnet und verdecken auch den Falken.
@@ -59,7 +63,7 @@ Zentralperspektive (`ZENTRAL_LV`, Gertenweg): sie kommen von hinter dem Betracht
 sie ein Stück den Weg hinein, bis die Füße fast ins Bild kämen (`dEnd`), dann wechselt der Ort.
 
 ## Orte (Level)
-Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
+Knopf „weiter laufen“ in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
 je Ort eigener Horizont (`ORT_GF`, Bodenanteil) und Brennweite (`ORT_F`, kleiner = mehr Tiefe); Größen in
 festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelände (`build`), Bäume (`makeTrees`), Zaun/Pfähle und Sonderdarstellung im `render`.
 - 0 Pappelfeld: wie oben beschrieben.
@@ -76,9 +80,10 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
   Alte Stromleitung quer durchs Dorf (z 120): Holzmasten (`kind 'p'`) mit Querträger, je zwei durchhängende Drähte als
   Segmentkette zum nächsten Mast (`T.span`, `T.nextP`); nach der Vorwärtskinematik wird jedes Drahtende auf den Querträger
   des nächsten Masts gezogen, sitzende Stare lassen den Draht in der Mitte langsam tiefer hängen (`w.sag`), kein Federn; Stare landen auf den Drähten (`crowns` gibt Ziele entlang des Felds).
-- 3 Lärchenhang im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer Hügelzug
-  Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
-  (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
+- 3 Lärchenhang (Name bleibt) im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer
+  Hügelzug Material 8; Wiese Material 9 mit Schneeresten, kleine Büsche. Statt verstreuter Bäume eine einzige hohe, dichte
+  Tannengruppe auf dem Hang (18 schlanke Fichten `kind 'f'`, `T.fw` schmale Äste, Kronenmasse, `T.tk` stärkeres Wiegen
+  des Stamms im Wind); dort landen und schlafen die Stare. Stärkerer Wind, Zaun vorn rechts.
 - 4 Spiegelwasser (Horizont hoch, F 160): stiller, breiter Fluss mit Spiegelung; links vorn Schneeböschung mit Schilfsaum,
   rechts Uferkeil, darauf eine Baumreihe (`kind 'r'`: hoher kahler Stamm, kleine Krone oben) von vorn rechts tief nach links;
   runde Dunstbäume links am fernen Ufer; Pfähle im Wasser (Falke). Paar auf der linken Böschung, geht nach links.
@@ -95,7 +100,8 @@ Kronenmasse (`T.mass` {r,d,k,h,c0,c1}): gerasterte Laubwolke um die Äste, Licht
 die Komposition Volumen braucht (Spiegelwasser-Baumreihe, Kopfweiden). Gerten, Fichten, Pappeln bleiben Linienbäume.
 Neue Orte rechnen Bildlagen über `scrW(u,v)` (Anteil Bildbreite, Anteil Szenenhöhe → Welt) und `inPoly`. Spiegelung bei
 `REFL_LV`. Zusätzliche Materialien `MATX` (10–14). Schneefall: alte Orte zeitweise, Schneefluss dauernd, übrige neue Orte nie.
-Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
+Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`;
+Designtests des Nutzers (andere KI) als Vorlage: `docs/referenzen/designtests/`.
 Skizzen zu den Orten 4–7: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
 
 ## To-do
