@@ -30,6 +30,8 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:cri
 .gruss h2{margin:0 0 .5em;font-size:clamp(26px,4.6vw,40px);line-height:1.1;font-weight:600;text-wrap:balance}
 .gruss p{margin:0 auto;max-width:34em;font-size:clamp(16px,2.3vw,19px);line-height:1.5;white-space:pre-line;text-wrap:pretty}
 .gruss .gez{margin-top:.9em;opacity:.9}
+#weiter{position:fixed;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));min-height:36px;padding:0 14px;font-size:14px;display:none;background:rgba(27,31,42,.35);border-color:rgba(255,255,255,.3);color:#f3efe6;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#weiter.da{display:block}body.open #weiter{display:none}
 #brief{position:fixed;z-index:3;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px;min-height:0;padding:0;display:none;place-items:center;
   border-radius:22px;background:rgba(24,22,22,.25);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:.55}
 #brief.da{display:grid}#brief:hover,#brief:focus-visible{opacity:1}
@@ -59,6 +61,7 @@ button:hover{background:rgba(255,255,255,.18)}
 <body>
 <canvas id="c"></canvas>
 <div class="gruss" id="gruss" aria-live="polite"><h2 id="anrede"></h2><p id="grusstext"></p><p class="gez" id="gez"></p></div>
+<button id="weiter" type="button">weiter laufen</button>
 <button id="brief" type="button" aria-label="Gruß noch einmal zeigen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6.5h16v11H4z M4.5 7l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
 <button id="tog" type="button" aria-expanded="false" aria-label="Leiste einblenden"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="ui bar" id="bar">
@@ -114,7 +117,7 @@ const proj=(x,y,z)=>{const s=F/(F+z);return[W/2+(x-W/2)*s,HOR+(y-HOR)*s,s]};
 const unproj=(sx,sy,z)=>{const s=F/(F+z);return[W/2+(sx-W/2)/s,HOR+(sy-HOR)/s]};
 
 // Orte: 0 = Pappelfeld, 1 = Kopfweiden am Fluss
-const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Lärchenhang','Spiegelwasser','Schneefluss','Gertenweg','Baumblöcke'],
+const ORTE=['Pappelfeld','Kopfweiden','Hüttendorf','Tannenhang','Spiegelwasser','Schneefluss','Gertenweg','Baumblöcke'],
   POP=[[1000,8000],[100,1000],[600,1800],[1000,7000],[1000,5000],[500,3000],[300,2000],[2000,6000]], // Zahl der Stare je Ort: von–bis
  WR=hx('#8e4a3c'),WT=hx('#b8704e');
 const MATX=[[10,hx('#8a5f5c'),hx('#cfa196')],[11,hx('#222b26'),hx('#56665a')],[12,hx('#4f3532'),hx('#a2786c')],[13,hx('#7f948c'),hx('#c6d3cc')],[14,hx('#75805a'),hx('#c9cfa6')],[15,hx('#56646f'),hx('#aab7bf')]],xT=[];
@@ -218,7 +221,7 @@ function makeTrees(){
     // die mittleren am höchsten; sie wiegen sich im Wind, hier landen und schlafen die Stare
     [[.34,.2,.26],[.37,.16,.33],[.4,.22,.36],[.43,.17,.42],[.46,.24,.38],[.49,.18,.45],[.52,.23,.41],[.55,.17,.44],[.58,.24,.37],[.61,.2,.4],[.64,.25,.33],[.67,.21,.3],[.44,.28,.3],[.56,.29,.32],[.5,.3,.27],[.39,.27,.24],[.62,.3,.25],[.7,.26,.22]]
     .sort((a,b)=>a[1]-b[1]).forEach(([fx,v,hv])=>{const s=.3+.62*v,z=F/s-F,X=fx*PW,cr=HILL[Math.min(PW-1,X|0)],y=cr+v*(PH-cr)*.92;
-      plant(W/2+(fx*W-W/2)/s,z,1);const T=trees[trees.length-1];T.kind='f';T.sy=y/Q;T.h=hv*(.9+.2*r())*HSP/Q/T.s;T.tk=2.6;T.fw=.42;T.haze*=.6;
+      plant(W/2+(fx*W-W/2)/s,z,1);const T=trees[trees.length-1];T.kind='f';T.sy=y/Q;T.h=hv*1.35*(.9+.2*r())*HSP/Q/T.s;T.tk=2.2;T.fw=.42;T.haze*=.6;
       T.mass={r:8,d:1,k:.78,h:0,c0:[30,42,36],c1:[66,84,72]}})}
   else{const ZR=520,ext=(W/2)*(F+ZR)/F*1.08;
   for(let x=W/2-ext;x<W/2+ext;x+=19+r()*6)if(r()>.04)plant(x,ZR+(r()-.5)*10,1);
@@ -445,9 +448,9 @@ function treeFK(){
   LOAD.fill(0);for(let i=0;i<N;i++)if(ST[i]===2)LOAD[PS[i]]+=1;LRAW.set(LOAD);
   for(const T of trees)T.cnt=0;for(let i=0;i<N;i++)if(ST[i]===1||ST[i]===2){const T=trees.byI[STREE[PS[i]]];if(T)T.cnt++}
   for(let i=LOAD.length-1;i>=0;i--){const p=SP[i];if(p>=0&&SD[i]>=1)LOAD[p]+=LOAD[i]*.5}
-  for(const T of trees){const gust=Math.sin(t*1.25-T.x*.012+T.z*.01),wk=T.kind==='p'?0:1,lk=T.kind==='p'?0:1;
+  for(const T of trees){const gust=Math.sin(t*1.25-T.x*.012+T.z*.01),wk=T.kind==='p'?0:1,lk=T.kind==='p'?0:1,gS=Math.sin(t*.45-T.x*.004)*.7+Math.sin(t*.23+T.z*.01)*.3;
     for(let i=T.seg0;i<T.seg1;i++){const d=SD[i];
-      const sway=wk*wind*(d?.012*(d+1)*Math.sin(t*1.9+SWP[i])+.01*gust:.0028*gust*(T.tk||1));
+      const sway=wk*wind*(d?(T.tk?.006*(d+1)*Math.sin(t*.8+SWP[i])+.01*gS:.012*(d+1)*Math.sin(t*1.9+SWP[i])+.01*gust):.0028*(T.tk?gS*T.tk:gust));
       const spread=lk*SSIDE[i]*Math.min(.5,LOAD[i]*.03/(STH[i]+.4));
       BV[i]+=((sway+spread)-BEND[i])*.045-BV[i]*.09;BEND[i]+=BV[i];
       const p=SP[i],a=(p<0?-Math.PI/2:ANG[p])+SR[i]+BEND[i],L=SL[i]*T.s;ANG[i]=a;
@@ -868,8 +871,10 @@ tod.addEventListener('input',()=>{hour=tod.value/60});
 snd.addEventListener('click',()=>setSound(snd.textContent==='Ton an'));
 let wantSound=false;try{wantSound=localStorage.getItem('murm-ton')==='1'}catch(e){}
 const ortBtn=document.getElementById('ort'),ortName=document.getElementById('ortName');ortName.textContent=ORTE[LV];
-function wechsle(nx){LV=nx;try{localStorage.setItem('murm-ort',LV)}catch(e){}ortName.textContent=ORTE[LV];ortBtn.disabled=false;build()}
-ortBtn.addEventListener('click',()=>{if(paar.next>=0)return;ortBtn.disabled=true;paarLeave((LV+1)%ORTE.length)});
+function wechsle(nx){LV=nx;try{localStorage.setItem('murm-ort',LV)}catch(e){}ortName.textContent=ORTE[LV];ortBtn.disabled=false;if(typeof weiterBtn!=='undefined')weiterBtn.disabled=false;build()}
+const weiterBtn=document.getElementById('weiter');
+const weiterLaufen=()=>{if(paar.next>=0)return;ortBtn.disabled=weiterBtn.disabled=true;paarLeave((LV+1)%ORTE.length)};
+ortBtn.addEventListener('click',weiterLaufen);weiterBtn.addEventListener('click',weiterLaufen);
 let quietTimer=0;
 const setPtr=e=>{ptr.x=e.clientX/S/Q;ptr.y=e.clientY/S/Q;ptr.time=t;quietTimer=0;bar.classList.remove('dim')};
 cv.addEventListener('pointermove',setPtr);
@@ -911,7 +916,7 @@ function leseGruesse(txt){const m=new Map();let std=null;
   return{m,std}}
 {const g=document.getElementById('gruss'),b=document.getElementById('brief'),raw=linkTeil();let hid=0;
   const zeigen=()=>{clearTimeout(hid);g.classList.add('zeigen');hid=setTimeout(()=>g.classList.remove('zeigen'),GRUSS.dauer*1000)};
-  if(raw){const t0=performance.now();
+  if(raw){const t0=performance.now();document.getElementById('weiter').classList.add('da');
     fetch(NETLIFY?'/gruesse.txt':'gruesse.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').catch(()=>'').then(txt=>{
       const {m,std}=leseGruesse(txt||''),e=m.get(raw.toLowerCase());
       const an=e?e.an:anredeAusLink(raw),text=e&&e.text?e.text:std&&std.text?std.text:GRUSS.text,unt=e&&e.unt?e.unt:std&&std.unt?std.unt:GRUSS.unterschrift;
