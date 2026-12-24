@@ -213,9 +213,13 @@ function makeTrees(){
     // hoher runder Baum und Busch links vorn
     [[.24,.875,.52,.9],[.3,.875,.55,.9],[.27,.875,.5,1],[.15,.876,.72,1.4],[.2,.876,.73,1.3],[.4,.874,.83,1]].forEach(([u,vb,vt,wf])=>{const [x,z]=scrW(u,vb),s=F/(F+z);
       plant(x,z,3);const T=trees[trees.length-1];T.kind='k';T.h=(vb-vt)*HSP/Q/s;T.wid=wf;T.haze=0})}
-  else if(LV===3){[[.03,.62],[.1,.2],[.17,.4],[.24,.08],[.31,.3],[.4,.14],[.47,.5],[.55,.06],[.62,.24],[.7,.1],[.78,.36],[.86,.16],[.93,.55],[.99,.25]].forEach(([fx,v])=>{
-      const s=.3+.62*v,z=F/s-F,X=fx*PW,cr=HILL[Math.min(PW-1,X|0)],y=cr+v*(PH-cr)*.92;
-      plant(W/2+(fx*W-W/2)/s,z,v<.22?1:3);const T=trees[trees.length-1];T.kind='l';T.sy=y/Q;T.h*=.78+.25*r()})}
+  else if(LV===3){
+    // eine hohe, dichte Tannengruppe auf dem Hang (statt verstreuter Lärchen): Höhen in Anteilen der Szenenhöhe,
+    // die mittleren am höchsten; sie wiegen sich im Wind, hier landen und schlafen die Stare
+    [[.34,.2,.26],[.37,.16,.33],[.4,.22,.36],[.43,.17,.42],[.46,.24,.38],[.49,.18,.45],[.52,.23,.41],[.55,.17,.44],[.58,.24,.37],[.61,.2,.4],[.64,.25,.33],[.67,.21,.3],[.44,.28,.3],[.56,.29,.32],[.5,.3,.27],[.39,.27,.24],[.62,.3,.25],[.7,.26,.22]]
+    .sort((a,b)=>a[1]-b[1]).forEach(([fx,v,hv])=>{const s=.3+.62*v,z=F/s-F,X=fx*PW,cr=HILL[Math.min(PW-1,X|0)],y=cr+v*(PH-cr)*.92;
+      plant(W/2+(fx*W-W/2)/s,z,1);const T=trees[trees.length-1];T.kind='f';T.sy=y/Q;T.h=hv*(.9+.2*r())*HSP/Q/T.s;T.tk=2.6;T.fw=.42;T.haze*=.6;
+      T.mass={r:8,d:1,k:.78,h:0,c0:[30,42,36],c1:[66,84,72]}})}
   else{const ZR=520,ext=(W/2)*(F+ZR)/F*1.08;
   for(let x=W/2-ext;x<W/2+ext;x+=19+r()*6)if(r()>.04)plant(x,ZR+(r()-.5)*10,1);
   [[-.95,55],[.8,120],[-.5,230],[.42,300],[1.05,380]].forEach(([fx,z])=>plant(W/2+RW*fx+(r()-.5)*10,z+(r()-.5)*20,3))}
@@ -241,7 +245,7 @@ function makeTrees(){
       T.seg1=segs.length;for(let i=T.seg0;i<T.seg1;i++)if(segs[i][5]>=1)T.perch.push(i);continue}
     if(T.kind==='f'){const rr=rng(900+T.i*7),h=T.h,nT=T.detail>=2?16:11,sl=h/nT,th0=h*.035;T.seg0=segs.length;let p=-1;
       for(let k=0;k<nT;k++){const th=th0*(1-k/nT*.8),id=add(T,p,(rr()-.5)*.03,sl,th,0,0);
-        if(k>=1){const prof=Math.pow(1-(k+.3)/nT,.85)*(.9+.2*rr()),L=h*.32*prof;
+        if(k>=1){const prof=Math.pow(1-(k+.3)/nT,.85)*(.9+.2*rr()),L=h*.32*(T.fw||1)*prof;
           // je Etage mehrere dichte, leicht hängende Äste mit Zweigen nach unten
           for(const side of [-1,1])for(let q=0;q<2;q++){const a=side*(1.05+q*.22+rr()*.2);let bp=add(T,id,a,L*(.55-q*.1),th*.75,side,1);
             bp=add(T,bp,side*(.25+rr()*.2),L*(.45-q*.08),th*.5,side,2);add(T,bp,side*.5,L*.2,th*.35,side,2)}}
@@ -410,8 +414,10 @@ function build(){
   if(fence.length>3){const f=fence[3];PERCH={x:f.x,y:GYW-f.h-1,z:f.z}}
   drawList=[...trees.map(T=>({z:T.z,T})),...fence.slice(0,-1).map((f,k)=>({z:f.z,f:k}))].sort((a,b)=>b.z-a.z);
   CW=PW*3;CT=new Float32Array(CW*PHOR);CLT=new Float32Array(CW*PHOR);
-  for(let Y=0;Y<PHOR;Y++){const y=Y/Q;for(let X=0;X<CW;X++){const t=X/CW,f=xx=>fbm(xx*.0055,y*.05)*.7+fbm(xx*.022,y*.13)*.3,
-    g=xx=>fbm(xx*.011+9,y*.07),x=X/Q,cw=CW/Q;CT[Y*CW+X]=f(x)*(1-t)+f(x-cw)*t;CLT[Y*CW+X]=g(x)*(1-t)+g(x-cw)*t}}
+  // jeder Ort hat sein eigenes Wolkenbild (Versatz im Rauschen, etwas andere Streckung), damit sich ein Ortswechsel auch am Himmel zeigt
+  const wo=LV*53.7,wy=LV*11.3,ws=1+((LV*.37)%1-.5)*.5;
+  for(let Y=0;Y<PHOR;Y++){const y=Y/Q;for(let X=0;X<CW;X++){const t=X/CW,f=xx=>fbm(xx*.0055*ws+wo,y*.05+wy)*.7+fbm(xx*.022+wo,y*.13*ws+wy)*.3,
+    g=xx=>fbm(xx*.011+9+wo,y*.07+wy),x=X/Q,cw=CW/Q;CT[Y*CW+X]=f(x)*(1-t)+f(x-cw)*t;CLT[Y*CW+X]=g(x)*(1-t)+g(x-cw)*t}}
   const rs=rng(5);stars=Array.from({length:Math.round(W*H/450)},()=>[rs()*PW|0,rs()*PHOR*.85|0,.3+rs()*.7,rs()*6]);
   snow=Array.from({length:Math.round(260*Q)},()=>({x:Math.random()*PW,y:Math.random()*PH,z:.3+Math.random()*.7,p:Math.random()*6}));
   N=POP[LV][1]; // Platz für die Höchstzahl; wer gerade nicht da ist, hat Zustand 3 (abwesend)
@@ -441,7 +447,7 @@ function treeFK(){
   for(let i=LOAD.length-1;i>=0;i--){const p=SP[i];if(p>=0&&SD[i]>=1)LOAD[p]+=LOAD[i]*.5}
   for(const T of trees){const gust=Math.sin(t*1.25-T.x*.012+T.z*.01),wk=T.kind==='p'?0:1,lk=T.kind==='p'?0:1;
     for(let i=T.seg0;i<T.seg1;i++){const d=SD[i];
-      const sway=wk*wind*(d?.012*(d+1)*Math.sin(t*1.9+SWP[i])+.01*gust:.0028*gust);
+      const sway=wk*wind*(d?.012*(d+1)*Math.sin(t*1.9+SWP[i])+.01*gust:.0028*gust*(T.tk||1));
       const spread=lk*SSIDE[i]*Math.min(.5,LOAD[i]*.03/(STH[i]+.4));
       BV[i]+=((sway+spread)-BEND[i])*.045-BV[i]*.09;BEND[i]+=BV[i];
       const p=SP[i],a=(p<0?-Math.PI/2:ANG[p])+SR[i]+BEND[i],L=SL[i]*T.s;ANG[i]=a;
@@ -676,7 +682,7 @@ function render(){
   for(let i=0;i<3;i++)for(let j=0;j<4;j++)shrubT[i*4+j]=pack(mix(mix(tr,fSh,i/2*.6),hor,j/3*.85));
   const day=hour>=7.4&&hour<=16.6,a=day?(hour-7.4)/9.2:(((hour-16.6+24)%24)/14.8);
   const gx=PW*(.1+.8*a),gy=PHOR-Math.sin(Math.PI*a)*PHOR*(day?.55:.7)+2*Q,gs=p.glow,gr=PH*(day?.24:.13);
-  const off=Math.floor(t*1.2*Q)%CW,cov=.42+.45*vn(t*.006,11);
+  const off=Math.floor(t*1.2*Q)%CW,cov=.42+.45*vn(t*.006+LV*1.7,11);
   fogA=LV===1?.12+.55*clamp(1-Math.abs(hour-8.5)/4,0,1):LV===4?.08+.2*clamp(1-Math.abs(hour-9)/5,0,1):0;
   const kd=mix(mix(KD,tr,night*.6),glow,.05),kl=mix(mix(KL,tr,night*.7),glow,.15),orc=mix(mix(OR,tr,night*.75),glow,.1),ort=mix(mix(ORT,tr,night*.7),glow,.2),wt=mix(mix(cSh,sSh,.5),fSh,.2),wr=mix(mix(WR,tr,night*.75),glow,.12),wtp=mix(mix(WT,tr,night*.7),glow,.25);
   const lr=mix(mix(LR,tr,night*.75),glow,.15),ltp=mix(mix(LT,tr,night*.7),glow,.3),bw=mix(mix(BW,tr,night*.7),glow,.1);
@@ -744,7 +750,7 @@ function render(){
         for(let yy=-ri;yy<=ri;yy++){const Y=Y0+yy;if(Y<0||Y>=PH)continue;for(let xx=-ri;xx<=ri;xx++){const q=xx*xx+yy*yy;if(q>r2)continue;const X=X0+xx;if(X<0||X>=PW)continue;const k=Y*PW+X;
           if(ZB[k]<=tz||DTH[k]>M.k*(1-q/r2*.75))continue;const l=(xx*lxs+yy)/r,v=(Y-top)/ht;buf[k]=l<-.25&&v<.85?pB:v>.8||l>.45?pC:pA}}}}
     for(let i=T.seg0;i<T.seg1;i++){const x0=SX0[i]*Q,y0=SY0[i]*Q,x1=SX1[i]*Q,y1=SY1[i]*Q,w=STH[i]*T.s*Q,n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))+1;
-      const d=SD[i],sc=!d?trc:rod?(d>=2?rc2:rc1):fc2||tc,sp=!d?trp:rod?(d>=2?rp2:rp1):fcp||tcp;
+      const d=SD[i],sc=!d?(T.mass&&fc2?mix(fc2,[20,18,16],.35):trc):rod?(d>=2?rc2:rc1):fc2||tc,sp=!d?(T.mass&&fcp?pack(sc):trp):rod?(d>=2?rp2:rp1):fcp||tcp;
       if(w>=1.15){const r=Math.round(w),h0=r>>1;
         for(let k=0;k<=n;k++){const px=(lerp(x0,x1,k/n)|0)-h0,py=(lerp(y0,y1,k/n)|0)-h0;
           for(let yy=0;yy<r;yy++)for(let xx=0;xx<r;xx++){const X=px+xx,Y=py+yy;if(X>=0&&Y>=0&&X<PW&&Y<PH&&ZB[Y*PW+X]>tz)buf[Y*PW+X]=sp}}}
@@ -846,7 +852,11 @@ function updateAudio(){const n=ac.currentTime,g=vn(t*.11,31),g2=vn(t*.29,47),gus
   const fa=nearAmt+Math.min(.25,panicAvg*.5);
   flock.g.gain.setTargetAtTime(.02+.42*fa,n,.35);flock.f.frequency.setTargetAtTime(320+2400*fa*fa+300*nearAmt,n,.4);
   if(flockP)flockP.pan.setTargetAtTime(clamp(nearPan,-.8,.8),n,.4)}
-function setSound(on){try{if(on){if(!ac)startAudio();ac.resume();if(music)music.play().catch(()=>{})}else if(ac){ac.suspend();if(music)music.pause()}
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}
+  // ein stummes <audio> stellt iOS auf Wiedergabe um, damit Web Audio auch bei Stumm-Schalter zu hören ist
+  try{if(!window.__sil){const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');a.loop=true;a.volume=0;window.__sil=a}window.__sil.play().catch(()=>{})}catch(e){}}
+function setSound(on){try{if(on){if(!ac)startAudio();unlockAudio();ac.resume();if(music)music.play().catch(()=>{})}else if(ac){ac.suspend();if(music)music.pause()}
   snd.textContent=on?'Ton aus':'Ton an';localStorage.setItem('murm-ton',on?'1':'0')}catch(e){}}
 
 const clock=document.getElementById('clock'),tod=document.getElementById('tod'),snd=document.getElementById('snd'),bar=document.getElementById('bar'),tog=document.getElementById('tog');
@@ -863,7 +873,10 @@ ortBtn.addEventListener('click',()=>{if(paar.next>=0)return;ortBtn.disabled=true
 let quietTimer=0;
 const setPtr=e=>{ptr.x=e.clientX/S/Q;ptr.y=e.clientY/S/Q;ptr.time=t;quietTimer=0;bar.classList.remove('dim')};
 cv.addEventListener('pointermove',setPtr);
-cv.addEventListener('pointerdown',e=>{setPtr(e);dive=1;if(wantSound&&!ac){setSound(true)}});
+cv.addEventListener('pointerdown',e=>{setPtr(e);dive=1});
+// iOS gibt Ton nur in einem echten Antippen frei (touchend/click), nicht beim Aufsetzen des Fingers
+for(const ev of ['click','touchend'])cv.addEventListener(ev,()=>{if(wantSound&&(!ac||ac.state!=='running'))setSound(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&snd.textContent==='Ton aus')ac.resume().catch(()=>{})});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(build,200)});
 

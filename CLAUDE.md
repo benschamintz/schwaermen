@@ -12,7 +12,7 @@ nichts soll wie ein harter Befehl von außen wirken. Bei offenen Punkten vorher 
 ## Szene
 Tiefe Augenhöhe, Horizont bei 70 % (Hochformat: Weitwinkel, mehr Himmel). Hinten durchgehende Pappelreihe parallel zum
 Horizont, vorn 5 einzelne Pappeln, Zaun von vorn links bis hinter die Reihe, Stoppelacker mit Schnee in den Furchen,
-ferne Baumgruppen im Nebel. Gedämpfte Malerei-Palette nach Tageszeit (Keyframes), Wolkendecke, Schneefall,
+ferne Baumgruppen im Nebel. Wolkenbild je Ort anders (Versatz im Rauschen nach `LV`). Gedämpfte Malerei-Palette nach Tageszeit (Keyframes), Wolkendecke, Schneefall,
 Tag-Nacht-Zyklus. Die Uhr beginnt beim Laden um 7:12 und läuft über Ortswechsel weiter. Pappeln als Segmentskelett mit Federn: Wind, Zweige spreizen sich unter der Last der Stare.
 
 ## Schwarm (Boids, 3D mit Perspektive)
@@ -35,13 +35,15 @@ Scheu der Stare: Radius 115 (+70 beim Zustoßen), Kraft bis 2,6, fliehende Stare
 Über einer Krone scheucht er den Baum sofort auf, Alarm springt auf ±5 Nachbarbäume. Nach 6 s ohne Berührung zurück.
 
 ## Ton
+iOS: Ton wird erst bei echtem Antippen (click/touchend) freigegeben; `unlockAudio` setzt `navigator.audioSession` auf
+Wiedergabe und spielt ein stummes `<audio>`, damit der Stumm-Schalter Web Audio nicht stummschaltet.
 Web Audio ohne Dateien: rosa Rauschen in langen Schleifen, Wind in 3 Schichten mit Böen, Schwarmrauschen lauter und
 heller bei nahen Vögeln (Stereo), leichter Nachhall. `SOUNDTRACK.src` vorbereitet (Datei neben index.html).
 
 ## Grußkarte
 Widmung aus dem Link (`/lieber-max`, `--` = Bindestrich; in der Chat-Vorschau `#lieber-max`). Texte in `gruesse.txt`.
 Gruß blendet nach 3,5 s am Himmel ein, nach 10 s aus; Briefumschlag oben rechts holt ihn zurück.
-Anrede mit / davor in `gruesse.txt` = nur Link ohne Überschrift: `/weihnachten` (euch) und `/weihnachten-dir` (dir).
+Anrede mit / davor in `gruesse.txt` = nur Link ohne Überschrift: `/weihnachten` (euch) und `/weihnachten-dir` (dir), Unterschrift „Mareike und Benjamin“.
 Leiste (Ortsname mittig als Text, Uhrzeit, Tageszeit, Ton, Knopf „weiter laufen“) unten hinter einem Pfeil, startet
 immer eingeklappt; kein Pause-Knopf, kein Titel.
 
@@ -78,9 +80,10 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
   Alte Stromleitung quer durchs Dorf (z 120): Holzmasten (`kind 'p'`) mit Querträger, je zwei durchhängende Drähte als
   Segmentkette zum nächsten Mast (`T.span`, `T.nextP`); nach der Vorwärtskinematik wird jedes Drahtende auf den Querträger
   des nächsten Masts gezogen, sitzende Stare lassen den Draht in der Mitte langsam tiefer hängen (`w.sag`), kein Federn; Stare landen auf den Drähten (`crowns` gibt Ziele entlang des Felds).
-- 3 Lärchenhang im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer Hügelzug
-  Material 8 darüber; Wiese Material 9 mit Schneeresten, kleine Büsche. Lärchen (`kind 'l'`) stehen auf dem Hang
-  (Fußpunkt aus der Kammlinie), unten kahler Stamm, oben federige hängende Krone. Stärkerer Wind, Zaun vorn rechts.
+- 3 Lärchenhang (Name bleibt) im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer
+  Hügelzug Material 8; Wiese Material 9 mit Schneeresten, kleine Büsche. Statt verstreuter Bäume eine einzige hohe, dichte
+  Tannengruppe auf dem Hang (18 schlanke Fichten `kind 'f'`, `T.fw` schmale Äste, Kronenmasse, `T.tk` stärkeres Wiegen
+  des Stamms im Wind); dort landen und schlafen die Stare. Stärkerer Wind, Zaun vorn rechts.
 - 4 Spiegelwasser (Horizont hoch, F 160): stiller, breiter Fluss mit Spiegelung; links vorn Schneeböschung mit Schilfsaum,
   rechts Uferkeil, darauf eine Baumreihe (`kind 'r'`: hoher kahler Stamm, kleine Krone oben) von vorn rechts tief nach links;
   runde Dunstbäume links am fernen Ufer; Pfähle im Wasser (Falke). Paar auf der linken Böschung, geht nach links.

@@ -8,5 +8,5 @@
 
 * | [Hier kommt dein Grußtext hin.] |
 Lieber Max Mustermann | [Beispiel: ein eigener Text nur für Max.] // [Zweite Zeile.] | [Dein Benjamin]
-/weihnachten | Wir wünschen euch ein friedliches Weihnachtsfest // und ein tolles neues Jahr 2027. |
-/weihnachten-dir | Wir wünschen dir ein friedliches Weihnachtsfest // und ein tolles neues Jahr 2027. |
+/weihnachten | Wir wünschen euch ein friedliches Weihnachtsfest // und ein tolles neues Jahr 2027. | Mareike und Benjamin
+/weihnachten-dir | Wir wünschen dir ein friedliches Weihnachtsfest // und ein tolles neues Jahr 2027. | Mareike und Benjamin
