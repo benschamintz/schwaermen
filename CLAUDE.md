@@ -31,7 +31,7 @@ nachts Schlafplatz in der hinteren Reihe, aufgescheuchte Bäume beruhigen sich n
 
 ## Falke
 Sitzt auf dem 4. Zaunpfahl (`PERCH`; Hüttendorf: auf einem Schornstein). Bei Berührung kreist er eigenwillig um den Zeiger (nie stehend), Tippen = Zustoßen.
-Scheu der Stare: Radius 75 (+55 beim Zustoßen), Kraft bis 1,6, fliehende Stare lenken bis 0,2 je Schritt.
+Scheu der Stare: Radius 115 (+70 beim Zustoßen), Kraft bis 2,6, fliehende Stare lenken bis 0,3 je Schritt.
 Über einer Krone scheucht er den Baum sofort auf, Alarm springt auf ±5 Nachbarbäume. Nach 6 s ohne Berührung zurück.
 
 ## Ton
@@ -40,8 +40,10 @@ heller bei nahen Vögeln (Stereo), leichter Nachhall. `SOUNDTRACK.src` vorbereit
 
 ## Grußkarte
 Widmung aus dem Link (`/lieber-max`, `--` = Bindestrich; in der Chat-Vorschau `#lieber-max`). Texte in `gruesse.txt`.
-Gruß blendet nach 3,5 s am Himmel ein, nach 16 s aus; Briefumschlag oben rechts holt ihn zurück.
-Leiste (Uhrzeit, Pause, Ton, Ort) unten hinter einem Pfeil eingeklappt, kein Titel.
+Gruß blendet nach 3,5 s am Himmel ein, nach 10 s aus; Briefumschlag oben rechts holt ihn zurück.
+Anrede mit / davor in `gruesse.txt` = nur Link ohne Überschrift: `/weihnachten` (euch) und `/weihnachten-dir` (dir).
+Leiste (Ortsname mittig als Text, Uhrzeit, Tageszeit, Ton, Knopf „weiter laufen“) unten hinter einem Pfeil, startet
+immer eingeklappt; kein Pause-Knopf, kein Titel.
 
 ## Das Paar
 Zwei Figuren (Nutzer und seine Freundin) aus dem farbigen Sprite-Sheet `PAAR` (46 px hoch, Palette `PAAR_PAL` mit 14
@@ -50,7 +52,7 @@ Farben, lauflängenkodiert). `paarScale()` rechnet sie beim Aufbau auf die Höhe
 Gehbilder (6) mit echten Schrittstellungen aus der Vorlage, 0,11 s je Bild (Gehtempo unverändert); `paarScale` nimmt das mittlere Pixel
 jeder Zelle (keine Mehrheitswahl), damit Beinlücken erhalten bleiben. Keine prozedural bewegten Beine („Gummibeine“).
 Ablauf je Szene: 2–5 s nach dem Aufbau kommen sie von links, drehen sich um, lehnen sich aneinander, er zeigt ab und zu
-nach oben, sie warten. Erst wenn der Ort-Knopf gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
+nach oben, sie warten. Erst wenn „weiter laufen“ gedrückt wird (`paarLeave`), drehen sie sich um und gehen zügig zum
 näheren Rand (Kopfweiden: immer links, gespiegelt, nicht übers Wasser; Standplatz wird auf das Ufer begrenzt); sind sie draußen, wechselt der Ort (`wechsle`).
 Licht: Farben mit der Helligkeit des Schneelichts, Hauch Himmelsfarbe, schwache Lichtkante zur Sonne, Schatten, Fußspuren, Atem.
 Sie werden zuletzt gezeichnet und verdecken auch den Falken.
@@ -59,7 +61,7 @@ Zentralperspektive (`ZENTRAL_LV`, Gertenweg): sie kommen von hinter dem Betracht
 sie ein Stück den Weg hinein, bis die Füße fast ins Bild kämen (`dEnd`), dann wechselt der Ort.
 
 ## Orte (Level)
-Umschalter „Ort" in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
+Knopf „weiter laufen“ in der Leiste (`ORTE`, `LV`, gespeichert als `murm-ort`). Schwarm, Falke, Ton, Grußkarte sind gemeinsam;
 je Ort eigener Horizont (`ORT_GF`, Bodenanteil) und Brennweite (`ORT_F`, kleiner = mehr Tiefe); Größen in
 festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelände (`build`), Bäume (`makeTrees`), Zaun/Pfähle und Sonderdarstellung im `render`.
 - 0 Pappelfeld: wie oben beschrieben.
@@ -95,7 +97,8 @@ Kronenmasse (`T.mass` {r,d,k,h,c0,c1}): gerasterte Laubwolke um die Äste, Licht
 die Komposition Volumen braucht (Spiegelwasser-Baumreihe, Kopfweiden). Gerten, Fichten, Pappeln bleiben Linienbäume.
 Neue Orte rechnen Bildlagen über `scrW(u,v)` (Anteil Bildbreite, Anteil Szenenhöhe → Welt) und `inPoly`. Spiegelung bei
 `REFL_LV`. Zusätzliche Materialien `MATX` (10–14). Schneefall: alte Orte zeitweise, Schneefluss dauernd, übrige neue Orte nie.
-Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`.
+Verworfen: Dünen. Konzepte und Referenzen für weitere Orte: `docs/levels/`, `docs/referenzen/`;
+Designtests des Nutzers (andere KI) als Vorlage: `docs/referenzen/designtests/`.
 Skizzen zu den Orten 4–7: `docs/levels/skizzen.md` (Skripte `tools/skizzen/`).
 
 ## To-do

@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#1b1f2a;overflow:hidden;overscroll-beh
 body{font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;color:#f3efe6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:none}
 .ui{position:fixed;z-index:2;background:rgba(24,22,22,.3);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:12px}
-.bar{left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:8px 12px;width:min(620px,calc(100vw - 32px));transition:opacity .8s;touch-action:manipulation}
+.bar{left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:8px 12px;width:min(620px,calc(100vw - 32px));transition:opacity .8s;touch-action:manipulation}
 .bar.dim{opacity:.3}
 .gruss{position:fixed;z-index:2;left:50%;top:max(9vh,calc(env(safe-area-inset-top) + 24px));transform:translate(-50%,8px);width:min(560px,calc(100vw - 48px));
   text-align:center;color:#f7f2e8;text-shadow:0 1px 2px rgba(20,16,14,.55),0 0 18px rgba(20,16,14,.35);opacity:0;transition:opacity 2.4s ease,transform 2.4s ease;pointer-events:none}
@@ -39,8 +39,9 @@ body:not(.open) .bar{opacity:0;transform:translate(-50%,calc(100% + 40px));point
 #tog{position:fixed;z-index:3;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:48px;height:36px;min-height:0;padding:0;display:grid;place-items:center;border-radius:18px;background:rgba(24,22,22,.25);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:.55;transition:bottom .5s,opacity .3s}
 #tog:hover,#tog:focus-visible{opacity:1}
 #tog svg{transition:transform .5s}
-body.open #tog{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px)}
+body.open #tog{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 104px)}
 body.open #tog svg{transform:rotate(180deg)}.bar:hover,.bar:focus-within{opacity:1}
+#ortName{order:-3;flex:1 0 100%;text-align:center;font-size:17px;letter-spacing:.02em;opacity:.9;margin:-2px 0 -4px}
 #clock{font-size:22px;width:3.2em;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 input[type=range]{flex:1;height:48px;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-x}
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#262b38,#c9a993 30%,#c7c2b6 50%,#d9b48e 66%,#c58a62 71%,#262b38 80%)}
@@ -52,7 +53,7 @@ button:hover{background:rgba(255,255,255,.18)}
 :focus-visible{outline:2px solid #d9b48e;outline-offset:2px}
 @media(max-width:600px){#clock{font-size:17px}button{padding:0 9px;font-size:14px}
   .bar{flex-wrap:wrap;row-gap:4px;column-gap:8px}#clock{order:-2;width:auto}#tod{order:-1;flex:1 1 70%}.bar button{flex:1 1 20%;padding:0 4px}
-  body.open #tog{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 138px)}}
+  body.open #tog{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 160px)}#ortName{font-size:15px}}
 </style>
 </head>
 <body>
@@ -61,11 +62,11 @@ button:hover{background:rgba(255,255,255,.18)}
 <button id="brief" type="button" aria-label="Gruß noch einmal zeigen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6.5h16v11H4z M4.5 7l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
 <button id="tog" type="button" aria-expanded="false" aria-label="Leiste einblenden"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="ui bar" id="bar">
+  <span id="ortName" aria-live="polite">Pappelfeld</span>
   <span id="clock">15:36</span>
   <input id="tod" type="range" min="0" max="1439" step="1" value="936" aria-label="Tageszeit">
-  <button id="play" type="button">Pause</button>
   <button id="snd" type="button">Ton an</button>
-  <button id="ort" type="button" aria-label="Ort wechseln">Pappelfeld</button>
+  <button id="ort" type="button">weiter laufen</button>
 </div>
 <script>
 {
@@ -588,7 +589,7 @@ function step(){
     for(const T of trees){if(T.flushAt<1e8)continue;const top=T.sy-T.h*T.s,bot=T.sy-T.h*T.s*.15,rx=T.h*T.s*.16+m;
       if(fsy>top-m&&fsy<bot&&Math.abs(fsx-T.sx)<rx){const row=trees.filter(U=>U.row===T.row).sort(rowSort),k=row.indexOf(T);
         row.forEach((U,j)=>{const d=Math.abs(j-k);if(d<=5&&U.flushAt>1e8){U.flushAt=t+d*.22+Math.random()*.1;U.panic=true}})}}}
-  const th=trees[0].h,fear=falcon.sit?0:75+dive*55,fear2=fear*fear;
+  const th=trees[0].h,fear=falcon.sit?0:115+dive*70,fear2=fear*fear;
   cellStart.fill(0);let fl=0,cx=0,cy=0,cz=0;
   for(let i=0;i<N;i++){if(ST[i]>=2){cellIdx[i]=-1;continue}
     const gx=clamp(((P[i*3]-X0w)/CS)|0,0,GX-1),gy=clamp(((P[i*3+1]-Y0w)/CS)|0,0,GY-1),gz=clamp((P[i*3+2]/CS)|0,0,GZ-1);
@@ -656,9 +657,9 @@ function step(){
       else{if(ssy<mt)fy+=Math.min(.12,(mt-ssy)*.003/sB);
       if(ssx<mg)fx+=Math.min(.12,(mg-ssx)*.003/sB);else if(ssx>W-mg)fx-=Math.min(.12,(ssx-W+mg)*.003/sB)}}
         const ex=px-falcon.x,ey=py-falcon.y,ez=pz-falcon.z,e2=ex*ex+ey*ey+ez*ez;let np=Math.max(pan*.955,mp*.9);
-    if(e2<fear2){const e=Math.sqrt(e2)+.01,w=Math.pow(Math.max(0,1-e/fear),.7)*1.6;fx+=ex/e*w;fy+=ey/e*w;fz+=ez/e*w;np=1;LU[i]=0;if(ST[i]===1)ST[i]=0}
+    if(e2<fear2){const e=Math.sqrt(e2)+.01,w=Math.pow(Math.max(0,1-e/fear),.6)*2.6;fx+=ex/e*w;fy+=ey/e*w;fz+=ez/e*w;np=1;LU[i]=0;if(ST[i]===1)ST[i]=0}
     PN2[i]=np;ps+=np;if(ST[i]===0){fx*=2;fy*=2;fz*=2}
-    {const fm=Math.hypot(fx,fy,fz),am=ST[i]===1?.09:np>.99?.2:.06*(1+pan*1.3);if(fm>am){const q=am/fm;fx*=q;fy*=q;fz*=q}}
+    {const fm=Math.hypot(fx,fy,fz),am=ST[i]===1?.09:np>.99?.3:.06*(1+pan*1.6);if(fm>am){const q=am/fm;fx*=q;fy*=q;fz*=q}}
     let nvx=V[i3]+fx,nvy=V[i3+1]+fy,nvz=V[i3+2]+fz;const sp=Math.hypot(nvx,nvy,nvz),hi=(ST[i]===1?2.6:vmax)*(1+pan*.45),lo=ST[i]===1?.3:vmin;
     const k=sp>hi?hi/sp:sp<lo?lo/(sp+1e-6):1;V[i3]=nvx*k;V[i3+1]=nvy*k;V[i3+2]=nvz*k;
     P[i3]+=V[i3];P[i3+1]+=V[i3+1];P[i3+2]+=V[i3+2]}
@@ -848,18 +849,17 @@ function updateAudio(){const n=ac.currentTime,g=vn(t*.11,31),g2=vn(t*.29,47),gus
 function setSound(on){try{if(on){if(!ac)startAudio();ac.resume();if(music)music.play().catch(()=>{})}else if(ac){ac.suspend();if(music)music.pause()}
   snd.textContent=on?'Ton aus':'Ton an';localStorage.setItem('murm-ton',on?'1':'0')}catch(e){}}
 
-const clock=document.getElementById('clock'),tod=document.getElementById('tod'),play=document.getElementById('play'),snd=document.getElementById('snd'),bar=document.getElementById('bar'),tog=document.getElementById('tog');
+const clock=document.getElementById('clock'),tod=document.getElementById('tod'),snd=document.getElementById('snd'),bar=document.getElementById('bar'),tog=document.getElementById('tog');
 const setBar=open=>{document.body.classList.toggle('open',open);tog.setAttribute('aria-expanded',open);tog.setAttribute('aria-label',open?'Leiste ausblenden':'Leiste einblenden');try{localStorage.setItem('murm-bar',open?'1':'0')}catch(e){}};
-let barOpen=false;try{barOpen=localStorage.getItem('murm-bar')==='1'}catch(e){}setBar(barOpen);
+let barOpen=false;setBar(false);
 tog.addEventListener('click',()=>{barOpen=!barOpen;setBar(barOpen)});
 const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0');
 tod.addEventListener('input',()=>{hour=tod.value/60});
-play.addEventListener('click',()=>{running=!running;play.textContent=running?'Pause':'Weiter'});
 snd.addEventListener('click',()=>setSound(snd.textContent==='Ton an'));
 let wantSound=false;try{wantSound=localStorage.getItem('murm-ton')==='1'}catch(e){}
-const ortBtn=document.getElementById('ort');ortBtn.textContent=ORTE[LV];
-function wechsle(nx){LV=nx;try{localStorage.setItem('murm-ort',LV)}catch(e){}ortBtn.textContent=ORTE[LV];build()}
-ortBtn.addEventListener('click',()=>{if(paar.next>=0)return;ortBtn.textContent='…';paarLeave((LV+1)%ORTE.length)});
+const ortBtn=document.getElementById('ort'),ortName=document.getElementById('ortName');ortName.textContent=ORTE[LV];
+function wechsle(nx){LV=nx;try{localStorage.setItem('murm-ort',LV)}catch(e){}ortName.textContent=ORTE[LV];ortBtn.disabled=false;build()}
+ortBtn.addEventListener('click',()=>{if(paar.next>=0)return;ortBtn.disabled=true;paarLeave((LV+1)%ORTE.length)});
 let quietTimer=0;
 const setPtr=e=>{ptr.x=e.clientX/S/Q;ptr.y=e.clientY/S/Q;ptr.time=t;quietTimer=0;bar.classList.remove('dim')};
 cv.addEventListener('pointermove',setPtr);
@@ -875,7 +875,7 @@ const GRUSS={
   text:'[Hier kommt dein Grußtext hin.]',   // nur, falls gruesse.txt fehlt oder keine Zeile passt
   unterschrift:'',
   verzoegerung:3.5,         // Sekunden bis zum Einblenden
-  dauer:16                  // Sekunden sichtbar, dann blendet er sanft aus
+  dauer:10                  // Sekunden sichtbar, dann blendet er sanft aus
 };
 // Die Texte je Person stehen in gruesse.txt neben dieser Seite (eine Zeile: Anrede | Text | Unterschrift).
 const NETLIFY=/netlify\.app$/.test(location.hostname);
@@ -894,7 +894,7 @@ function anredeAusLink(raw){
 function leseGruesse(txt){const m=new Map();let std=null;
   for(const z of txt.split(/\r?\n/)){const l=z.trim();if(!l||l.startsWith('#'))continue;
     const [an,text='',unt='']=l.split('|').map(x=>x.trim()),e={an,text:text.replace(/\s*\/\/\s*/g,'\n'),unt};
-    if(an==='*')std=e;else if(an)m.set(schluessel(an),e)}
+    if(an==='*')std=e;else if(an.startsWith('/')){e.an='';m.set(an.slice(1).trim().toLowerCase(),e)}else if(an)m.set(schluessel(an),e)}
   return{m,std}}
 {const g=document.getElementById('gruss'),b=document.getElementById('brief'),raw=linkTeil();let hid=0;
   const zeigen=()=>{clearTimeout(hid);g.classList.add('zeigen');hid=setTimeout(()=>g.classList.remove('zeigen'),GRUSS.dauer*1000)};
@@ -902,7 +902,7 @@ function leseGruesse(txt){const m=new Map();let std=null;
     fetch(NETLIFY?'/gruesse.txt':'gruesse.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').catch(()=>'').then(txt=>{
       const {m,std}=leseGruesse(txt||''),e=m.get(raw.toLowerCase());
       const an=e?e.an:anredeAusLink(raw),text=e&&e.text?e.text:std&&std.text?std.text:GRUSS.text,unt=e&&e.unt?e.unt:std&&std.unt?std.unt:GRUSS.unterschrift;
-      document.getElementById('anrede').textContent=an+',';document.getElementById('grusstext').textContent=text;
+      const h=document.getElementById('anrede');h.textContent=an?an+',':'';h.hidden=!an;document.getElementById('grusstext').textContent=text;
       document.getElementById('gez').textContent=unt;b.classList.add('da');
       setTimeout(zeigen,Math.max(0,GRUSS.verzoegerung*1000-(performance.now()-t0)));
       b.addEventListener('click',()=>{g.classList.contains('zeigen')?(clearTimeout(hid),g.classList.remove('zeigen')):zeigen()})})}}
