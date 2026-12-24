@@ -20,7 +20,7 @@ Sichtweite 28, 8 Nachbarn, Abstoßung Radius 25/Stärke 0,12, Abstand in Flugric
 Gleichrichtung 0,065, Zusammenhalt 0,0005, Zug zum Ziel 0,0011 ab 300, Tempo 1,0–1,9, Trägheit max. 0,06/Schritt,
 Schreckweitergabe 0,9, sanfte Kraft hält sie im Bild. Lenkkräfte im Wechsel jede 2. Runde.
 Anzahl je Ort `POP` (von–bis): Pappelfeld 1.000–8.000, Kopfweiden 100–1.000, Hüttendorf 600–1.800,
-Lärchenhang 1.000–7.000, Spiegelwasser 1.000–5.000, Schneefluss 500–3.000, Gertenweg 300–2.000, Baumblöcke 2.000–6.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
+Tannenhang 1.000–7.000, Spiegelwasser 1.000–5.000, Schneefluss 500–3.000, Gertenweg 300–2.000, Baumblöcke 2.000–6.000. Start mit wenigen Staren in den Bäumen (5 % der Untergrenze); `popStep` lässt den Zielwert
 langsam schwanken (Mittel eher oben); fehlen Vögel, zieht alle 3–8 s ein Trupp als lockeres, langes Band von der
 Seite herein (kein Klumpen; jeder Vogel startet in seiner Tiefe außerhalb des Bildrands); sind es zu viele, zieht ein zusammenhängender
 Trupp (`LEAVE`) aus dem Bild. Abwesende Stare haben Zustand 3. Nachts kein Kommen und Gehen.
@@ -45,7 +45,7 @@ Widmung aus dem Link (`/lieber-max`, `--` = Bindestrich; in der Chat-Vorschau `#
 Gruß blendet nach 3,5 s am Himmel ein, nach 10 s aus; Briefumschlag oben rechts holt ihn zurück.
 Anrede mit / davor in `gruesse.txt` = nur Link ohne Überschrift: `/weihnachten` (euch) und `/weihnachten-dir` (dir), Unterschrift „Mareike und Benjamin“.
 Leiste (Ortsname mittig als Text, Uhrzeit, Tageszeit, Ton, Knopf „weiter laufen“) unten hinter einem Pfeil, startet
-immer eingeklappt; kein Pause-Knopf, kein Titel.
+immer eingeklappt; kein Pause-Knopf, kein Titel. Auf Gruß-Seiten zusätzlich ein kleiner Knopf „weiter laufen“ unten rechts (`#weiter`), immer sichtbar.
 
 ## Das Paar
 Zwei Figuren (Nutzer und seine Freundin) aus dem farbigen Sprite-Sheet `PAAR` (46 px hoch, Palette `PAAR_PAL` mit 14
@@ -80,9 +80,9 @@ festen Welteinheiten (`UNIT` = Augenhöhe Pappelfeld). Je Ort ändern sich Gelä
   Alte Stromleitung quer durchs Dorf (z 120): Holzmasten (`kind 'p'`) mit Querträger, je zwei durchhängende Drähte als
   Segmentkette zum nächsten Mast (`T.span`, `T.nextP`); nach der Vorwärtskinematik wird jedes Drahtende auf den Querträger
   des nächsten Masts gezogen, sitzende Stare lassen den Draht in der Mitte langsam tiefer hängen (`w.sag`), kein Federn; Stare landen auf den Drähten (`crowns` gibt Ziele entlang des Felds).
-- 3 Lärchenhang (Name bleibt) im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer
+- 3 Tannenhang (früher Lärchenhang) im Tauwetter: Wiesenhang (`HILL`, Kammlinie je Spalte) steigt nach links, rechts blauer
   Hügelzug Material 8; Wiese Material 9 mit Schneeresten, kleine Büsche. Statt verstreuter Bäume eine einzige hohe, dichte
-  Tannengruppe auf dem Hang (18 schlanke Fichten `kind 'f'`, `T.fw` schmale Äste, Kronenmasse, `T.tk` stärkeres Wiegen
+  Tannengruppe auf dem Hang (18 hohe, schlanke Fichten `kind 'f'`, `T.fw` schmale Äste, Kronenmasse, `T.tk` langsames, ruhiges Wiegen
   des Stamms im Wind); dort landen und schlafen die Stare. Stärkerer Wind, Zaun vorn rechts.
 - 4 Spiegelwasser (Horizont hoch, F 160): stiller, breiter Fluss mit Spiegelung; links vorn Schneeböschung mit Schilfsaum,
   rechts Uferkeil, darauf eine Baumreihe (`kind 'r'`: hoher kahler Stamm, kleine Krone oben) von vorn rechts tief nach links;
